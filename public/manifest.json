@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "BrowseLedger — Browser Insights",
+  "short_name": "BrowseLedger",
+  "version": "0.1.0",
+  "description": "Private, local-first insights into your browsing activity.",
+  "permissions": [
+    "tabs",
+    "history",
+    "storage",
+    "alarms",
+    "webNavigation",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open BrowseLedger",
+    "default_popup": "popup.html"
+  },
+  "options_page": "index.html",
+  "icons": {
+  }
+}
