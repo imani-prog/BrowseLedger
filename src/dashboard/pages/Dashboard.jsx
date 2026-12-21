@@ -250,7 +250,7 @@ export default function Dashboard() {
           <label>From <input type="date" value={customStart} max={customEnd} onChange={(event) => setCustomStart(event.target.value)} /></label>
           <label>To <input type="date" value={customEnd} min={customStart} max={today} onChange={(event) => setCustomEnd(event.target.value)} /></label>
         </div>}
-        <div className="range-caption"><CalendarDays size={15} /> {new Date(range.start).toLocaleDateString()} – {new Date(range.end).toLocaleDateString()}</div>
+        <div className="range-caption"><CalendarDays size={15} /> {new Date(range.start).toLocaleDateString()} – {new Date(range.end - 1).toLocaleDateString()}</div>
       </section>
 
       {activePage === "overview" && <section className="stats-grid">

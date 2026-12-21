@@ -1,5 +1,20 @@
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
+const SETTINGS_KEY = "browseledgerSettings";
+const DEFAULT_SETTINGS = {
+  trackingEnabled: true,
+  excludedDomains: [],
+  retentionDays: 365
+};
+
+function getLocalSettings() {
+  const stored = globalThis.localStorage.getItem(SETTINGS_KEY);
+  return stored ? { ...DEFAULT_SETTINGS, ...JSON.parse(stored) } : DEFAULT_SETTINGS;
+}
+
+function hasChromeStorage() {
+  return typeof chrome !== "undefined" && Boolean(chrome.storage?.local);
+}
 
 export function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -73,17 +88,29 @@ export async function deleteExpiredRecords() {
 }
 
 export function getSettings() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get("browseledgerSettings", (result) => {
-      resolve(result.browseledgerSettings || {
-        trackingEnabled: true,
-        excludedDomains: [],
-        retentionDays: 365
-      });
+  if (!hasChromeStorage()) return Promise.resolve(getLocalSettings());
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.get(SETTINGS_KEY, (result) => {
+      const error = chrome.runtime?.lastError;
+      if (error) {
+        reject(new Error(error.message));
+        return;
+      }
+      resolve(result[SETTINGS_KEY] ? { ...DEFAULT_SETTINGS, ...result[SETTINGS_KEY] } : DEFAULT_SETTINGS);
     });
   });
 }
 
 export function saveSettings(settings) {
-  return chrome.storage.local.set({ browseledgerSettings: settings });
+  if (!hasChromeStorage()) {
+    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return Promise.resolve();
+  }
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set({ [SETTINGS_KEY]: settings }, () => {
+      const error = chrome.runtime?.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve();
+    });
+  });
 }
