@@ -1,0 +1,48 @@
+import React from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
+import { Clock3, Download, Globe2, MousePointerClick } from "lucide-react";
+import { formatBytes, formatDuration } from "../dashboardUtils.js";
+import { EmptyState, StatCard, NetworkPanel, WebsitesPanel } from "./DashboardComponents.jsx";
+
+export default function Overview({
+  totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
+  visibleDomains, query, setQuery, sort, setSort, loading, exportCsv, filteredRequests
+}) {
+  return <>
+    <section className="stats-grid">
+      <StatCard icon={Clock3} label="Time on websites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
+      <StatCard icon={Globe2} label="Unique websites" value={uniqueSites.toLocaleString()} note="Domains with recorded activity" />
+      <StatCard icon={MousePointerClick} label="Recorded visits" value={totalVisits.toLocaleString()} note="Tracked tab activity segments" />
+      <StatCard icon={Download} label="Observed response bytes" value={formatBytes(requestBytes)} note="Partial network estimate" />
+    </section>
+    <section className="content-grid">
+      <div className="panel chart-panel">
+        <div className="panel-heading"><div><h2>Browsing time</h2><p>Time recorded per day</p></div><span className="panel-chip"><Clock3 size={14} /> Minutes</span></div>
+        {chartData.length ? <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={chartData} margin={{ top: 12, right: 10, left: -16, bottom: 0 }}>
+            <defs><linearGradient id="timeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6c8cff" stopOpacity={0.28} /><stop offset="95%" stopColor="#6c8cff" stopOpacity={0.01} /></linearGradient></defs>
+            <CartesianGrid stroke="#263246" vertical={false} />
+            <XAxis dataKey="date" tick={{ fill: "#8c9ab0", fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: "#8c9ab0", fontSize: 11 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ background: "#172235", border: "1px solid #2b3a51", borderRadius: 10, color: "#eef3ff" }} />
+            <Area type="monotone" dataKey="minutes" stroke="#7895ff" strokeWidth={2.5} fill="url(#timeFill)" />
+          </AreaChart>
+        </ResponsiveContainer></div> : <EmptyState text="No browsing activity recorded for this period yet." />}
+      </div>
+      <div className="panel chart-panel">
+        <div className="panel-heading"><div><h2>Active hours</h2><p>When browsing activity was recorded</p></div><span className="panel-chip">24 hours</span></div>
+        <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
+          <BarChart data={hourlyData} margin={{ top: 12, right: 4, left: -24, bottom: 0 }}>
+            <CartesianGrid stroke="#263246" vertical={false} />
+            <XAxis dataKey="hour" interval={5} tick={{ fill: "#8c9ab0", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <YAxis allowDecimals={false} tick={{ fill: "#8c9ab0", fontSize: 10 }} axisLine={false} tickLine={false} />
+            <Tooltip contentStyle={{ background: "#172235", border: "1px solid #2b3a51", borderRadius: 10, color: "#eef3ff" }} />
+            <Bar dataKey="visits" fill="#43b9a6" radius={[4, 4, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer></div>
+      </div>
+    </section>
+    <WebsitesPanel {...{ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }} />
+    <NetworkPanel filteredRequests={filteredRequests} requestBytes={requestBytes} />
+  </>;
+}
