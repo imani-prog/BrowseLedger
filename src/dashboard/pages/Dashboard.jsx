@@ -168,7 +168,7 @@ export default function Dashboard() {
     <Sidebar activePage={activePage} onPageChange={setActivePage} />
     <main className="main-content">
       <header className="topbar">
-        <div><div className="eyebrow">YOUR BROWSER, UNDERSTOOD</div><h1>{pageTitle(activePage)}</h1><p className="subtitle">{pageSubtitle(activePage)}</p></div>
+        <div><h1>{pageTitle(activePage)}</h1><p className="subtitle">{pageSubtitle(activePage)}</p></div>
         <div className="top-actions">
           <button className={`button ${settings.trackingEnabled ? "button-muted" : "button-primary"}`} onClick={toggleTracking}>
             {settings.trackingEnabled ? <Pause size={16} /> : <Play size={16} />}
