@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, ExternalLink, Pause, Play, RefreshCw,
+  CalendarDays, ExternalLink, Moon, Pause, Play, RefreshCw, Sun,
   ShieldCheck, Trash2
 } from "lucide-react";
 import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
@@ -29,7 +29,7 @@ export default function Dashboard() {
   const [customEnd, setCustomEnd] = useState(today);
   const [activity, setActivity] = useState([]);
   const [requests, setRequests] = useState([]);
-  const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365 });
+  const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("time");
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,25 @@ export default function Dashboard() {
     }
   }
 
+  async function toggleTheme() {
+    const next = { ...settings, theme: settings.theme === "dark" ? "light" : "dark" };
+    await saveSettings(next);
+    setSettings(next);
+  }
+
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme === "dark" ? "dark" : "light";
+  }, [settings.theme]);
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
+    const syncSettings = (changes, areaName) => {
+      if (areaName !== "local" || !changes.browseledgerSettings?.newValue) return;
+      setSettings((current) => ({ ...current, ...changes.browseledgerSettings.newValue }));
+    };
+    chrome.storage.onChanged.addListener(syncSettings);
+    return () => chrome.storage.onChanged.removeListener(syncSettings);
+  }, []);
   useEffect(() => {
     const timer = setInterval(refresh, 30000);
     return () => clearInterval(timer);
@@ -151,11 +169,11 @@ export default function Dashboard() {
   const pageViews = {
     overview: <Overview {...{
       totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
-      ...websiteProps, filteredRequests
+    ...websiteProps, filteredRequests, theme: settings.theme
     }} />,
     websites: <Websites {...websiteProps} />,
     activity: <BrowsingActivity filteredActivity={filteredActivity} />,
-    time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains }} />,
+    time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} />,
     ads: <AdsTrackers classifiedRequests={classifiedRequests} />,
     resources: <BrowserResources loading={loading} />,
@@ -173,6 +191,10 @@ export default function Dashboard() {
           <button className={`button ${settings.trackingEnabled ? "button-muted" : "button-primary"}`} onClick={toggleTracking}>
             {settings.trackingEnabled ? <Pause size={16} /> : <Play size={16} />}
             {settings.trackingEnabled ? "Pause tracking" : "Resume tracking"}
+          </button>
+          <button className="button button-muted theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${settings.theme === "dark" ? "light" : "dark"} mode`}>
+            {settings.theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            {settings.theme === "dark" ? "Light mode" : "Dark mode"}
           </button>
           <button className="button button-muted" onClick={refresh}><RefreshCw size={16} /> Refresh</button>
         </div>

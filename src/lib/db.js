@@ -4,7 +4,8 @@ const SETTINGS_KEY = "browseledgerSettings";
 const DEFAULT_SETTINGS = {
   trackingEnabled: true,
   excludedDomains: [],
-  retentionDays: 365
+  retentionDays: 365,
+  theme: "light"
 };
 
 function getLocalSettings() {
