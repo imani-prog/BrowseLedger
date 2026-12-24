@@ -4,20 +4,20 @@ import { getRequestDomain } from "../dashboardUtils.js";
 import { EmptyState, StatCard } from "../components/DashboardComponents.jsx";
 
 export default function AdsTrackers({ classifiedRequests }) {
-  return <section className="mb-3.75 rounded-[10px] border border-[#243249] bg-[#121e30] px-4.25 pt-4.25 group-data-[theme=light]:border-[#e5e7eb] group-data-[theme=light]:bg-white">
+  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="mb-3.5 grid grid-cols-3 gap-3.25 max-[1050px]:grid-cols-2">
       <StatCard icon={ShieldAlert} label="Advertising requests" value={classifiedRequests.filter((item) => item.classification === "Advertising").length.toLocaleString()} note="Detected by domain patterns" />
       <StatCard icon={ShieldCheck} label="Tracker requests" value={classifiedRequests.filter((item) => item.classification === "Tracking").length.toLocaleString()} note="Not confirmed impressions" />
       <StatCard icon={Database} label="Total classified" value={classifiedRequests.filter((item) => item.classification !== "Normal").length.toLocaleString()} note="Heuristic local detection" />
     </div>
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0"><thead><tr>{["REQUEST DOMAIN", "CLASSIFICATION", "RESOURCE", "TIME"].map((heading) => <th key={heading} className="border-b border-[#27354a] px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-[#71829c] group-data-[theme=light]:border-[#e5e7eb] group-data-[theme=light]:text-[#6b7280]">{heading}</th>)}</tr></thead>
+      <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0"><thead><tr>{["REQUEST DOMAIN", "CLASSIFICATION", "RESOURCE", "TIME"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
         <tbody>{classifiedRequests.filter((item) => item.classification !== "Normal").sort((a, b) => b.startedAt - a.startedAt).slice(0, 200).map((item) =>
-          <tr key={item.id || `${item.startedAt}-${item.url}`}><td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{getRequestDomain(item.url)}</td><td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{item.classification}</td><td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{item.resourceType || "other"}</td><td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{new Date(item.startedAt).toLocaleString()}</td></tr>
+          <tr key={item.id || `${item.startedAt}-${item.url}`}><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{getRequestDomain(item.url)}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.classification}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.resourceType || "other"}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{new Date(item.startedAt).toLocaleString()}</td></tr>
         )}</tbody>
       </table>
       {!classifiedRequests.some((item) => item.classification !== "Normal") && <EmptyState text="No advertising or tracking requests detected in this range." />}
     </div>
-    <p className="mt-3 mb-0 text-xs leading-normal text-[#71829b] group-data-[theme=light]:text-[#6b7280]">These are heuristic request detections, not confirmed ad impressions or proof of successful tracking.</p>
+    <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">These are heuristic request detections, not confirmed ad impressions or proof of successful tracking.</p>
   </section>;
 }
