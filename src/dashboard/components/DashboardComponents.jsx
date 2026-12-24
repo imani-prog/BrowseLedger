@@ -16,12 +16,14 @@ export function EmptyState({ text }) {
   return <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-[#73849e] group-data-[theme=light]:text-[#6b7280]"><Eye size={22} /><span>{text}</span></div>;
 }
 
-function WebsiteFavicon({ domain, pageUrl }) {
+export function WebsiteFavicon({ domain, pageUrl, transparentBackground = false }) {
   const [failedUrl, setFailedUrl] = useState("");
   const faviconUrl = getFaviconUrl(pageUrl);
-  return <span className="relative grid size-5.75 shrink-0 place-items-center overflow-hidden rounded-md bg-[#263a58] text-[11px] font-bold text-[#9fb4ff] group-data-[theme=light]:bg-[#eaf0fb] group-data-[theme=light]:text-[#36558f]">
+  const containerBackground = transparentBackground ? "" : "bg-[#263a58] group-data-[theme=light]:bg-[#eaf0fb]";
+  const imageBackground = transparentBackground ? "" : "bg-[#263a58] group-data-[theme=light]:bg-[#eaf0fb]";
+  return <span className={`relative grid size-5.75 shrink-0 place-items-center overflow-hidden rounded-md text-[11px] font-bold text-[#9fb4ff] group-data-[theme=light]:text-[#36558f] ${containerBackground}`}>
     <span aria-hidden="true">{domain?.[0]?.toUpperCase() || "?"}</span>
-    {faviconUrl && failedUrl !== faviconUrl && <img className="absolute inset-0 size-full bg-[#263a58] p-0.5 object-contain group-data-[theme=light]:bg-[#eaf0fb]" src={faviconUrl} alt="" onError={() => setFailedUrl(faviconUrl)} />}
+    {faviconUrl && failedUrl !== faviconUrl && <img className={`absolute inset-0 size-full p-0.5 object-contain ${imageBackground}`} src={faviconUrl} alt="" onError={() => setFailedUrl(faviconUrl)} />}
   </span>;
 }
 

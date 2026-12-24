@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Cpu, RefreshCw } from "lucide-react";
+import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
 
 function readPageHeap() {
@@ -47,6 +48,7 @@ export default function BrowserResources() {
           id: tab.id,
           title: tab.title || url.hostname,
           domain: url.hostname,
+          url: tab.url,
           usedBytes
         };
       }));
@@ -127,7 +129,7 @@ export default function BrowserResources() {
         <tbody>
           {snapshot?.measuredTabs.map((tab) => <tr key={tab.id}>
             <td className="max-w-75 overflow-hidden text-ellipsis border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{tab.title}</td>
-            <td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]">{tab.domain}</td>
+            <td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] text-[#9eacc0] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#4b5563]"><div className="flex items-center gap-2.25"><WebsiteFavicon domain={tab.domain} pageUrl={tab.url} /><span>{tab.domain}</span></div></td>
             <td className="border-b border-[#202d40] px-2.25 py-2.75 text-[13px] tabular-nums text-[#cbd7e8] group-data-[theme=light]:border-[#eef0f3] group-data-[theme=light]:text-[#374151]">{formatBytes(tab.usedBytes)}</td>
           </tr>)}
         </tbody>
