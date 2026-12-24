@@ -25,8 +25,8 @@ export default function Overview({
           <AreaChart data={chartData} margin={{ top: 12, right: 10, left: -16, bottom: 0 }}>
             <defs><linearGradient id="timeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6c8cff" stopOpacity={0.28} /><stop offset="95%" stopColor="#6c8cff" stopOpacity={0.01} /></linearGradient></defs>
             <CartesianGrid stroke={chartColors.grid} vertical={false} />
-            <XAxis dataKey="date" tick={{ fill: chartColors.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: chartColors.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="date" tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: chartColors.tooltipBackground, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: 10, color: chartColors.tooltipText }} />
             <Area type="monotone" dataKey="minutes" stroke="#7895ff" strokeWidth={2.5} fill="url(#timeFill)" />
           </AreaChart>
@@ -37,8 +37,8 @@ export default function Overview({
         <div className="chart-wrap"><ResponsiveContainer width="100%" height="100%">
           <BarChart data={hourlyData} margin={{ top: 12, right: 4, left: -24, bottom: 0 }}>
             <CartesianGrid stroke={chartColors.grid} vertical={false} />
-            <XAxis dataKey="hour" interval={5} tick={{ fill: chartColors.axis, fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis allowDecimals={false} tick={{ fill: chartColors.axis, fontSize: 10 }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="hour" interval={5} tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
+            <YAxis allowDecimals={false} tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: chartColors.tooltipBackground, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: 10, color: chartColors.tooltipText }} />
             <Bar dataKey="visits" fill={chartColors.activeBar} radius={[4, 4, 0, 0]} />
           </BarChart>
