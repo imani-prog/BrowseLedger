@@ -104,9 +104,6 @@ export default function useDashboardData({ period, customStart, customEnd, query
     return () => clearInterval(timer);
   }, [refresh]);
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme === "dark" ? "dark" : "light";
-  }, [settings.theme]);
-  useEffect(() => {
     if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
     const syncSettings = (changes, areaName) => {
       if (areaName !== "local" || !changes.browseledgerSettings?.newValue) return;

@@ -121,15 +121,17 @@ BrowseLedger/
 │   ├── App.jsx
 │   ├── main.jsx
 │   ├── popup/
-│   │   └── main.jsx
+│   │   └── popup.jsx
 │   ├── lib/
 │   │   └── db.js
-│   └── styles.css
+│   └── index.css
 ├── index.html
 ├── popup.html
 ├── vite.config.js
 └── package.json
 ```
+
+Dashboard and popup styling uses Tailwind utility classes directly in their React components. `src/index.css` only loads Tailwind's generated utilities; it contains no app-specific styles.
 
 ## Roadmap
 
