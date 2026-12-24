@@ -2,17 +2,20 @@
 
 **Private, local-first browser analytics for Chromium.**
 
-BrowseLedger is a Manifest V3 browser extension starter built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts and IndexedDB. It has a compact popup and a full analytics dashboard.
+BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts and IndexedDB. It includes a compact popup and a full dashboard with separate pages for browsing insights and local data controls.
 
-## Features in this starter
+## Features
 
 - Active-tab time tracking while the browser window is focused.
 - Local IndexedDB storage for activity segments and observed network requests.
-- Dashboard date filters: Today, 7 days, 30 days, 90 days and custom range.
+- Dashboard pages for overview, websites, browsing activity, time analytics, network usage, ads and trackers, browser resources, insights, reports and settings.
+- Date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
 - Domain-level time and visit summaries.
 - Browsing-time and active-hour charts.
-- Basic network request count and response `Content-Length` estimates.
-- CSV export, pause/resume tracking and clear-local-data controls.
+- Network request counts and partial response `Content-Length` estimates.
+- Heuristic ad and tracker request classification.
+- CSV and JSON report exports, pause/resume tracking, configurable data retention and clear-local-data controls.
+- Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
 ## Requirements
@@ -35,16 +38,16 @@ npm run build
 
 Vite outputs the extension into `dist/`. The `public/manifest.json` and `public/background.js` files are copied into that directory.
 
-## Load the extension in Chrome
+## Load the extension in Chrome or Brave
 
 1. Run `npm run build`.
-2. Open `chrome://extensions`.
+2. Open `chrome://extensions` in Chrome or `brave://extensions` in Brave.
 3. Enable **Developer mode**.
 4. Select **Load unpacked**.
 5. Choose this project's `dist/` directory.
-6. Pin BrowseLedger from the extensions menu and open it.
+6. Approve the requested site access, then pin BrowseLedger from the extensions menu and open it.
 
-After changing source files, run `npm run build` again and press the extension's Reload button on `chrome://extensions`.
+After changing source files, run `npm run build` again and press the extension's **Reload** button on the extensions page.
 
 ## Development
 
@@ -52,7 +55,7 @@ After changing source files, run `npm run build` again and press the extension's
 npm run dev
 ```
 
-The Vite development server previews the React dashboard and popup pages. Browser extension APIs and the service worker are only available when the built extension is loaded in Chromium.
+The Vite development server previews the React dashboard and popup pages. The preview is for UI development: browser extension APIs and the background service worker are only available when the built extension is loaded in Chromium. Data in the preview is separate from the installed extension's data, and browsing collection starts after installation; historical browsing time is not imported.
 
 ## Data model
 
@@ -61,21 +64,21 @@ IndexedDB database: `browseledger`
 - `activity`: one record per measured active-tab segment.
 - `requests`: observed completed HTTP(S) requests and available response metadata.
 
-Settings are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`.
+Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
 ## Measurement limitations — read before relying on the numbers
 
 - **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused. It does not measure gaze, attention, scrolling or whether the user is actually reading. The one-minute checkpoint reduces loss if the service worker is suspended, but can create small timing inaccuracies around tab switches and browser lifecycle events.
-- **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. This starter begins measuring after installation.
+- **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
 - **Memory is not attributed per website.** Standard stable extension APIs do not provide reliable per-origin memory usage. Browser process memory can include multiple tabs and shared resources.
-- **Ad requests are not ad impressions.** A request to a known ad/tracker domain does not prove that an ad was displayed. This starter does not yet implement a maintained ad/tracker classification list or ad-impression measurement.
+- **Ad requests are not ad impressions.** The ad and tracker page uses heuristic domain and URL patterns. A matching request does not prove that an ad was displayed or that tracking succeeded, and the patterns are not a maintained blocklist.
 - **All visited pages are not yet a full history mirror.** The initial version records active-tab segments and associated URLs, not every redirect, background navigation or historical browser visit.
 - Incognito is not enabled by default. Do not add the `incognito` manifest mode unless you intentionally design and disclose that behavior.
 
 ## Privacy
 
-The starter does not transmit browsing records to a server. Records stay in the browser's local IndexedDB and settings in extension storage. The extension requests broad host access so it can observe network request metadata across websites; explain this clearly to users before publishing. Add retention controls, domain exclusions, a pause state that immediately stops collection, and a complete data-deletion flow before production release.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
 
 ## Project structure
 
@@ -87,9 +90,25 @@ BrowseLedger/
 ├── src/
 │   ├── dashboard/
 │   │   ├── main.jsx
-│   │   └── pages/Dashboard.jsx
-│   ├── popup/main.jsx
-│   ├── lib/db.js
+│   │   ├── Sidebar.jsx
+│   │   ├── dashboardUtils.js
+│   │   └── pages/
+│   │       ├── Dashboard.jsx
+│   │       ├── Overview.jsx
+│   │       ├── Websites.jsx
+│   │       ├── BrowsingActivity.jsx
+│   │       ├── TimeAnalytics.jsx
+│   │       ├── NetworkUsage.jsx
+│   │       ├── AdsTrackers.jsx
+│   │       ├── BrowserResources.jsx
+│   │       ├── Insights.jsx
+│   │       ├── Reports.jsx
+│   │       ├── Settings.jsx
+│   │       └── DashboardComponents.jsx
+│   ├── popup/
+│   │   └── main.jsx
+│   ├── lib/
+│   │   └── db.js
 │   └── styles.css
 ├── index.html
 ├── popup.html
@@ -100,12 +119,12 @@ BrowseLedger/
 ## Roadmap
 
 1. Harden service-worker session accounting and add automated tests.
-2. Import historical visit metadata from `chrome.history` (clearly label imported visits as historical and duration as unavailable).
-3. Add a searchable all-pages history view, grouping, filters and retention management.
-4. Add domain exclusions and settings UI.
-5. Add request classification for resource types and optional ad/tracker domain lists, with clear distinction between requests and displayed ads.
+2. Import historical visit metadata from `chrome.history`, clearly labeling visits as historical and duration as unavailable.
+3. Add a searchable all-pages history view with grouping and filters.
+4. Add a user interface for excluding specific domains from tracking.
+5. Improve heuristic ad/tracker classification with an optional maintained domain list while distinguishing requests from displayed ads.
 6. Investigate supported memory diagnostics without presenting process-level values as per-site memory.
-7. Add JSON export, backup/restore and data integrity checks.
+7. Add backup/restore and data integrity checks.
 
 ## License
 
