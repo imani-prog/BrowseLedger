@@ -69,21 +69,6 @@ export function pageTitle(page) {
   }[page] || "Overview";
 }
 
-export function pageSubtitle(page) {
-  return {
-    overview: "A clear picture of how you spend time online.",
-    websites: "Explore domains, visits, and time spent.",
-    activity: "Review enriched, chronological browsing activity.",
-    time: "Understand your daily and hourly browsing patterns.",
-    network: "Review estimated observed network response sizes.",
-    ads: "Inspect heuristic advertising and tracker detections.",
-    resources: "See which browser resource measurements are available.",
-    insights: "Turn browsing patterns into useful observations.",
-    reports: "Export local BrowseLedger analytics.",
-    settings: "Control tracking, retention, and local data."
-  }[page];
-}
-
 export function getMostActiveHour(hourlyData) {
   const busiest = hourlyData.reduce((best, item) => item.visits > best.visits ? item : best, hourlyData[0]);
   return busiest.visits ? busiest.hour : "—";
