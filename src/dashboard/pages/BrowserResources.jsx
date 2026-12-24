@@ -2,7 +2,7 @@ import React from "react";
 import { Cpu } from "lucide-react";
 
 export default function BrowserResources({ loading }) {
-  return <section className="panel websites-panel">
+  return <section className="panel websites-panel browser-resources-panel">
     <div className="panel-heading"><div><h2>Browser resources</h2><p>Measurement scope and availability</p></div><span className="panel-chip"><Cpu size={14}/> Not available</span></div>
     <div className="network-summary resource-summary">
       <div><span>Browser memory</span><strong>Not available</strong></div>
