@@ -95,7 +95,10 @@ export default function Dashboard() {
       const current = map.get(item.domain) || { domain: item.domain, seconds: 0, visits: 0, lastVisit: 0 };
       current.seconds += item.durationSeconds || 0;
       current.visits += 1;
-      current.lastVisit = Math.max(current.lastVisit, item.startedAt || 0);
+      if ((item.startedAt || 0) >= current.lastVisit) {
+        current.lastVisit = item.startedAt || 0;
+        current.url = item.url;
+      }
       map.set(item.domain, current);
     });
     return [...map.values()].sort((a, b) => sort === "visits" ? b.visits - a.visits : b.seconds - a.seconds);

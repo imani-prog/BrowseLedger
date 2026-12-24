@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ChevronDown, Database, Download, Eye, Search
 } from "lucide-react";
@@ -16,6 +16,23 @@ export function EmptyState({ text }) {
   return <div className="empty-state"><Eye size={22} /><span>{text}</span></div>;
 }
 
+function WebsiteFavicon({ domain, pageUrl }) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const faviconUrl = getFaviconUrl(pageUrl);
+  return <span className="domain-favicon">
+    <span aria-hidden="true">{domain?.[0]?.toUpperCase() || "?"}</span>
+    {faviconUrl && failedUrl !== faviconUrl && <img src={faviconUrl} alt="" onError={() => setFailedUrl(faviconUrl)} />}
+  </span>;
+}
+
+function getFaviconUrl(pageUrl) {
+  if (!pageUrl || typeof chrome === "undefined" || !chrome.runtime?.getURL) return "";
+  const url = new URL(chrome.runtime.getURL("/_favicon/"));
+  url.searchParams.set("pageUrl", pageUrl);
+  url.searchParams.set("size", "32");
+  return url.toString();
+}
+
 export function WebsitesPanel({ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }) {
   return <section className="panel websites-panel" id="websites">
     <div className="panel-heading websites-heading">
@@ -29,7 +46,7 @@ export function WebsitesPanel({ visibleDomains, query, setQuery, sort, setSort, 
     <div className="table-wrap">
       <table><thead><tr><th>WEBSITE</th><th>TIME SPENT</th><th>VISITS</th><th>LAST ACTIVE</th></tr></thead>
         <tbody>{visibleDomains.map((item) => <tr key={item.domain}>
-          <td><div className="domain-cell"><span className="domain-favicon">{item.domain?.[0]?.toUpperCase() || "?"}</span><strong>{domainTitle(item.domain)}</strong></div></td>
+          <td><div className="domain-cell"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><strong>{domainTitle(item.domain)}</strong></div></td>
           <td className="numeric">{formatDuration(item.seconds)}</td><td className="numeric">{item.visits}</td><td>{item.lastVisit ? new Date(item.lastVisit).toLocaleString() : "—"}</td>
         </tr>)}</tbody>
       </table>

@@ -11,7 +11,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Popup summary of today's active time, unique websites, activity segments, top website, network requests and estimated response bytes, with manual and periodic refresh.
 - Dashboard pages for overview, websites, browsing activity, time analytics, network usage, ads and trackers, browser resources, insights, reports and settings.
 - Date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
-- Domain-level time and visit summaries.
+- Domain-level time and visit summaries with browser-provided website favicons where available.
 - Browsing-time and active-hour charts.
 - Network request counts and partial response `Content-Length` estimates.
 - Heuristic ad and tracker request classification.
@@ -79,7 +79,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
 
 ## Project structure
 
