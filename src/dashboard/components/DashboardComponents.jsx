@@ -6,7 +6,7 @@ import { domainTitle, formatBytes, formatDuration, getLargestType } from "../das
 
 export function StatCard({ icon: Icon, label, value, note }) {
   return <div className="min-h-27.75 rounded-[10px] border border-slate-700 bg-slate-900 p-[15px_16px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-    <div className="flex items-center justify-between text-[13px] text-slate-400 group-data-[theme=light]:text-gray-500"><span>{label}</span><span className="grid size-7.25 place-items-center rounded-lg bg-slate-800 text-indigo-300 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-blue-700"><Icon size={18} /></span></div>
+    <div className="flex items-center justify-between text-[13px] text-slate-400 group-data-[theme=light]:text-gray-500"><span>{label}</span><span className="grid size-7.25 place-items-center  text-indigo-300 group-data-[theme=light]:text-blue-700"><Icon size={28} /></span></div>
     <div className="mt-1.75 mb-0.75 text-[23px] font-[730] tracking-[-0.7px]">{value}</div>
     <div className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{note}</div>
   </div>;
