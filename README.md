@@ -72,14 +72,14 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 - **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused. It does not measure gaze, attention, scrolling or whether the user is actually reading. The one-minute checkpoint reduces loss if the service worker is suspended, but can create small timing inaccuracies around tab switches and browser lifecycle events.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
-- **Memory is not attributed per website.** Standard stable extension APIs do not provide reliable per-origin memory usage. Browser process memory can include multiple tabs and shared resources.
+- **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Restricted pages and pages without the API are skipped. Samples are only taken while Browser Resources is open and are not stored.
 - **Ad requests are not ad impressions.** The ad and tracker page uses heuristic domain and URL patterns. A matching request does not prove that an ad was displayed or that tracking succeeded, and the patterns are not a maintained blocklist.
 - **All visited pages are not yet a full history mirror.** The initial version records active-tab segments and associated URLs, not every redirect, background navigation or historical browser visit.
 - Incognito is not enabled by default. Do not add the `incognito` manifest mode unless you intentionally design and disclose that behavior.
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
 
 ## Project structure
 
@@ -140,7 +140,7 @@ Dashboard and popup styling uses Tailwind utility classes directly in their Reac
 3. Add a searchable all-pages history view with grouping and filters.
 4. Add a user interface for excluding specific domains from tracking.
 5. Improve heuristic ad/tracker classification with an optional maintained domain list while distinguishing requests from displayed ads.
-6. Investigate supported memory diagnostics without presenting process-level values as per-site memory.
+6. Replace approximate JavaScript heap readings if a stable, accurate per-tab memory API becomes available.
 7. Add backup/restore and data integrity checks.
 
 ## License

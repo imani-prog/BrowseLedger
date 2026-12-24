@@ -68,7 +68,7 @@ export default function App() {
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} />,
     ads: <AdsTrackers classifiedRequests={classifiedRequests} />,
-    resources: <BrowserResources loading={loading} />,
+    resources: <BrowserResources />,
     insights: <Insights {...{ domains, filteredActivity, totalSeconds }} />,
     reports: <Reports {...{ exportCsv, exportJson, filteredActivity, filteredRequests, period }} />,
     settings: <Settings {...{ settings, setSettings, toggleTracking, clearData }} />
