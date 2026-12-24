@@ -1,5 +1,5 @@
 import React from "react";
-import { EmptyState } from "./DashboardComponents.jsx";
+import { EmptyState } from "../components/DashboardComponents.jsx";
 import { domainTitle, formatDuration } from "../dashboardUtils.js";
 
 export default function BrowsingActivity({ filteredActivity }) {

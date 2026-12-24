@@ -3,7 +3,7 @@ import {
   Activity, BarChart3, Cpu, Globe2, Lightbulb, FileText,
   MousePointerClick, Settings, ShieldAlert, ShieldCheck, Wifi
 } from "lucide-react";
-import brandLogo from "../Assets/browseledger-logo.png";
+import brandLogo from "../../Assets/browseledger-logo.png";
 
 const pages = [
   ["overview", "Overview", Activity],

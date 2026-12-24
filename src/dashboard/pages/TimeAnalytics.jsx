@@ -2,7 +2,7 @@ import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, CalendarDays, Clock3, Globe2 } from "lucide-react";
 import { formatDuration, getMostActiveHour } from "../dashboardUtils.js";
-import { StatCard } from "./DashboardComponents.jsx";
+import { StatCard } from "../components/DashboardComponents.jsx";
 
 export default function TimeAnalytics({ totalSeconds, totalVisits, hourlyData, domains, theme }) {
   const chartColors = theme === "dark"

@@ -1,7 +1,7 @@
 import React from "react";
 import { Database, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getRequestDomain } from "../dashboardUtils.js";
-import { EmptyState, StatCard } from "./DashboardComponents.jsx";
+import { EmptyState, StatCard } from "../components/DashboardComponents.jsx";
 
 export default function AdsTrackers({ classifiedRequests }) {
   return <section className="panel websites-panel">

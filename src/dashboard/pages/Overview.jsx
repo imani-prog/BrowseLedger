@@ -2,7 +2,7 @@ import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
 import { Clock3, Download, Globe2, MousePointerClick } from "lucide-react";
 import { formatBytes, formatDuration } from "../dashboardUtils.js";
-import { EmptyState, StatCard, NetworkPanel, WebsitesPanel } from "./DashboardComponents.jsx";
+import { EmptyState, StatCard, NetworkPanel, WebsitesPanel } from "../components/DashboardComponents.jsx";
 
 export default function Overview({
   totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,

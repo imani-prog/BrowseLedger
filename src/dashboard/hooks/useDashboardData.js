@@ -1,0 +1,142 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
+import { classifyRequest, dayKey, getRange } from "../dashboardUtils.js";
+
+export default function useDashboardData({ period, customStart, customEnd, query, sort }) {
+  const [activity, setActivity] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [activityRecords, requestRecords, currentSettings] = await Promise.all([
+        getAllRecords("activity"), getAllRecords("requests"), getSettings()
+      ]);
+      setActivity(activityRecords);
+      setRequests(requestRecords);
+      setSettings(currentSettings);
+    } catch (error) {
+      setMessage(`Could not load local data: ${error.message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const range = getRange(period, customStart, customEnd);
+  const filteredActivity = useMemo(
+    () => activity.filter((item) => item.startedAt < range.end && item.endedAt > range.start),
+    [activity, range.start, range.end]
+  );
+  const filteredRequests = useMemo(
+    () => requests.filter((item) => item.startedAt >= range.start && item.startedAt <= range.end),
+    [requests, range.start, range.end]
+  );
+  const classifiedRequests = useMemo(
+    () => filteredRequests.map((item) => ({ ...item, classification: classifyRequest(item) })),
+    [filteredRequests]
+  );
+  const domains = useMemo(() => {
+    const map = new Map();
+    filteredActivity.forEach((item) => {
+      const current = map.get(item.domain) || { domain: item.domain, seconds: 0, visits: 0, lastVisit: 0 };
+      current.seconds += item.durationSeconds || 0;
+      current.visits += 1;
+      if ((item.startedAt || 0) >= current.lastVisit) {
+        current.lastVisit = item.startedAt || 0;
+        current.url = item.url;
+      }
+      map.set(item.domain, current);
+    });
+    return [...map.values()].sort((a, b) => sort === "visits" ? b.visits - a.visits : b.seconds - a.seconds);
+  }, [filteredActivity, sort]);
+
+  const totalSeconds = filteredActivity.reduce((sum, item) => sum + (item.durationSeconds || 0), 0);
+  const totalVisits = filteredActivity.length;
+  const uniqueSites = new Set(filteredActivity.map((item) => item.domain)).size;
+  const requestBytes = filteredRequests.reduce((sum, item) => sum + (item.bytes || 0), 0);
+  const chartData = useMemo(() => {
+    const map = new Map();
+    filteredActivity.forEach((item) => {
+      const key = dayKey(item.startedAt);
+      map.set(key, (map.get(key) || 0) + (item.durationSeconds || 0));
+    });
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, seconds]) => ({
+      date: new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      minutes: Math.round(seconds / 60)
+    }));
+  }, [filteredActivity]);
+  const hourlyData = useMemo(() => {
+    const hours = Array.from({ length: 24 }, (_, hour) => ({ hour: `${String(hour).padStart(2, "0")}:00`, visits: 0 }));
+    filteredActivity.forEach((item) => { hours[new Date(item.startedAt).getHours()].visits += 1; });
+    return hours;
+  }, [filteredActivity]);
+  const visibleDomains = useMemo(
+    () => domains.filter((item) => item.domain.toLowerCase().includes(query.toLowerCase())),
+    [domains, query]
+  );
+
+  async function toggleTracking() {
+    const next = { ...settings, trackingEnabled: !settings.trackingEnabled };
+    await saveSettings(next);
+    setSettings(next);
+    setMessage(next.trackingEnabled ? "Tracking enabled." : "Tracking paused.");
+  }
+
+  async function toggleTheme() {
+    const next = { ...settings, theme: settings.theme === "dark" ? "light" : "dark" };
+    await saveSettings(next);
+    setSettings(next);
+  }
+
+  async function clearData() {
+    if (!window.confirm("Delete all BrowseLedger activity and request records stored in this browser?")) return;
+    await clearAllRecords();
+    await refresh();
+    setMessage("Local BrowseLedger data cleared.");
+  }
+
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    return () => clearInterval(timer);
+  }, [refresh]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings.theme === "dark" ? "dark" : "light";
+  }, [settings.theme]);
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
+    const syncSettings = (changes, areaName) => {
+      if (areaName !== "local" || !changes.browseledgerSettings?.newValue) return;
+      setSettings((current) => ({ ...current, ...changes.browseledgerSettings.newValue }));
+    };
+    chrome.storage.onChanged.addListener(syncSettings);
+    return () => chrome.storage.onChanged.removeListener(syncSettings);
+  }, []);
+
+  return {
+    classifiedRequests,
+    chartData,
+    clearData,
+    domains,
+    filteredActivity,
+    filteredRequests,
+    hourlyData,
+    loading,
+    message,
+    range,
+    refresh,
+    requestBytes,
+    setMessage,
+    setSettings,
+    settings,
+    toggleTheme,
+    toggleTracking,
+    totalSeconds,
+    totalVisits,
+    uniqueSites,
+    visibleDomains
+  };
+}

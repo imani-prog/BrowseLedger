@@ -98,11 +98,16 @@ BrowseLedger/
 │   │   ├── Blue Analytics  Logo.png
 │   │   └── browseledger-logo.png
 │   ├── dashboard/
-│   │   ├── main.jsx
-│   │   ├── Sidebar.jsx
 │   │   ├── dashboardUtils.js
+│   │   ├── Dashboard.jsx
+│   │   ├── components/
+│   │   │   ├── DashboardComponents.jsx
+│   │   │   └── Sidebar.jsx
+│   │   ├── hooks/
+│   │   │   └── useDashboardData.js
+│   │   ├── utils/
+│   │   │   └── exports.js
 │   │   └── pages/
-│   │       ├── Dashboard.jsx
 │   │       ├── Overview.jsx
 │   │       ├── Websites.jsx
 │   │       ├── BrowsingActivity.jsx
@@ -112,8 +117,9 @@ BrowseLedger/
 │   │       ├── BrowserResources.jsx
 │   │       ├── Insights.jsx
 │   │       ├── Reports.jsx
-│   │       ├── Settings.jsx
-│   │       └── DashboardComponents.jsx
+│   │       └── Settings.jsx
+│   ├── App.jsx
+│   ├── main.jsx
 │   ├── popup/
 │   │   └── main.jsx
 │   ├── lib/
