@@ -61,6 +61,7 @@ h1{font-size:27px;letter-spacing:-1px;margin:0;font-weight:720}
 .empty-state{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#73849e;font-size:12px;text-align:center;padding:20px}
 .websites-panel{padding:17px 17px 0;margin-bottom:15px}
 .browser-resources-panel{padding-bottom:14px}
+.reports-panel{padding-bottom:24px}
 .websites-heading{align-items:center}
 .export-button{padding:7px 10px}
 .table-tools{display:flex;justify-content:space-between;align-items:center;margin:17px 0 11px}
