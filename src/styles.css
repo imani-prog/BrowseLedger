@@ -36,10 +36,10 @@ h1{font-size:27px;letter-spacing:-1px;margin:0;font-weight:720}
 .danger-button{color:#ff9b9b;border-color:#573640;background:#2a1b29}
 .notice{margin:-10px 0 18px;background:#182d3a;border:1px solid #2b5360;border-radius:7px;padding:10px 13px;color:#b9e8df;font-size:11px;display:flex;justify-content:space-between}
 .notice button{background:none;border:0;color:inherit;font-size:17px}
-.filter-bar{display:flex;align-items:center;gap:15px;flex-wrap:wrap;border-bottom:1px solid #202d40;padding-bottom:17px;margin-bottom:19px}
-.period-tabs{display:flex;gap:4px;background:#121e30;padding:4px;border:1px solid #26344a;border-radius:8px;flex-wrap:wrap}
+.filter-bar{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:19px}
+.period-tabs{display:flex;gap:4px;background:transparent;padding:0;border:0;flex-wrap:wrap}
 .period{border:0;background:transparent;color:#8292aa;font-size:10px;padding:7px 11px;border-radius:5px}
-.active-period{background:#2a3d61;color:#edf2ff;font-weight:700}
+.active-period{background:transparent;color:#edf2ff;font-weight:700;border-left:1px solid #46556b;border-right:1px solid #46556b;border-bottom:2px solid #7895ff;border-radius:4px 4px 0 0}
 .range-caption{margin-left:auto;display:flex;align-items:center;gap:7px;color:#8292aa;font-size:10px}
 .custom-dates{display:flex;gap:9px}
 .custom-dates label{font-size:10px;color:#8292aa;display:flex;align-items:center;gap:5px}
@@ -145,10 +145,10 @@ footer a{color:#8199c5;text-decoration:none;display:inline-flex;align-items:cent
 :root:not([data-theme="dark"]) .danger-button{color:#b42318;border-color:#f0c7c3;background:#fff7f6}
 :root:not([data-theme="dark"]) .notice{background:#effaf6;border-color:#b9e4d4;color:#176b52}
 :root:not([data-theme="dark"]) .notice button{color:inherit}
-:root:not([data-theme="dark"]) .filter-bar{border-bottom-color:#e5e7eb}
-:root:not([data-theme="dark"]) .period-tabs{background:#f3f4f6;border-color:#e5e7eb}
+:root:not([data-theme="dark"]) .filter-bar{border-bottom:0}
+:root:not([data-theme="dark"]) .period-tabs{background:transparent;border:0}
 :root:not([data-theme="dark"]) .period,:root:not([data-theme="dark"]) .range-caption,:root:not([data-theme="dark"]) .custom-dates label{color:#6b7280}
-:root:not([data-theme="dark"]) .active-period{background:#dce7f8;color:#1e3a70}
+:root:not([data-theme="dark"]) .active-period{background:transparent;color:#1e3a70;border-left-color:#cbd5e1;border-right-color:#cbd5e1}
 :root:not([data-theme="dark"]) .custom-dates input{background:#fff;border-color:#d1d5db;color:#1f2937}
 :root:not([data-theme="dark"]) .stat-card,:root:not([data-theme="dark"]) .panel{background:#fff;border-color:#e5e7eb}
 :root:not([data-theme="dark"]) .stat-top{color:#6b7280}
