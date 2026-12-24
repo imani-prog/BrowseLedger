@@ -9,8 +9,8 @@ export default function Overview({
   visibleDomains, query, setQuery, sort, setSort, loading, exportCsv, filteredRequests, theme
 }) {
   const chartColors = theme === "dark"
-    ? { grid: "#263246", axis: "#8c9ab0", tooltipBackground: "#172235", tooltipBorder: "#2b3a51", tooltipText: "#eef3ff" }
-    : { grid: "#e5e7eb", axis: "#6b7280", tooltipBackground: "#ffffff", tooltipBorder: "#d1d5db", tooltipText: "#1f2937" };
+    ? { grid: "#263246", axis: "#8c9ab0", tooltipBackground: "#172235", tooltipBorder: "#2b3a51", tooltipText: "#eef3ff", activeBar: "#43b9a6" }
+    : { grid: "#e5e7eb", axis: "#6b7280", tooltipBackground: "#ffffff", tooltipBorder: "#d1d5db", tooltipText: "#1f2937", activeBar: "#5878ec" };
   return <>
     <section className="stats-grid">
       <StatCard icon={Clock3} label="Time on websites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
@@ -40,7 +40,7 @@ export default function Overview({
             <XAxis dataKey="hour" interval={5} tick={{ fill: chartColors.axis, fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis allowDecimals={false} tick={{ fill: chartColors.axis, fontSize: 10 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: chartColors.tooltipBackground, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: 10, color: chartColors.tooltipText }} />
-            <Bar dataKey="visits" fill="#43b9a6" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="visits" fill={chartColors.activeBar} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer></div>
       </div>
