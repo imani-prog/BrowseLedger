@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Activity, Clock3, Globe2, ExternalLink, Moon, Pause, Play, Sun } from "lucide-react";
+import { Clock3, Globe2, ExternalLink, Moon, Pause, Play, Sun } from "lucide-react";
 import { getAllRecords, getSettings, saveSettings } from "../lib/db.js";
+import brandLogo from "../Assets/browseledger-logo.png";
 import "../styles.css";
 
 function Popup() {
@@ -44,7 +45,7 @@ function Popup() {
     window.close();
   }
   return <div className="popup-shell">
-    <div className="popup-brand"><div className="brand-mark"><Activity size={19} /></div><div><strong>BrowseLedger</strong><small>Your browsing at a glance</small></div></div>
+    <div className="popup-brand"><div className="brand-mark"><img className="brand-logo" src={brandLogo} alt="" /></div><div><strong>BrowseLedger</strong><small>Your browsing at a glance</small></div></div>
     <div className="popup-status"><span className={`status-dot ${settings.trackingEnabled ? "" : "paused"}`} />{settings.trackingEnabled ? "Tracking is on" : "Tracking is paused"}</div>
     <div className="popup-stats">
       <div><Clock3 size={17} /><strong>{Math.floor(seconds / 3600)}h {Math.floor((seconds % 3600) / 60)}m</strong><span>Today tracked</span></div>

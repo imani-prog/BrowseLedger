@@ -86,8 +86,16 @@ BrowseLedger does not transmit browsing records to a server. Activity and reques
 BrowseLedger/
 ├── public/
 │   ├── background.js
+│   ├── icons/
+│   │   ├── icon16.png
+│   │   ├── icon32.png
+│   │   ├── icon48.png
+│   │   └── icon128.png
 │   └── manifest.json
 ├── src/
+│   ├── Assets/
+│   │   ├── Blue Analytics  Logo.png
+│   │   └── browseledger-logo.png
 │   ├── dashboard/
 │   │   ├── main.jsx
 │   │   ├── Sidebar.jsx

@@ -3,6 +3,7 @@ import {
   Activity, BarChart3, Cpu, Globe2, Lightbulb, FileText,
   MousePointerClick, Settings, ShieldAlert, ShieldCheck, Wifi
 } from "lucide-react";
+import brandLogo from "../Assets/browseledger-logo.png";
 
 const pages = [
   ["overview", "Overview", Activity],
@@ -19,7 +20,7 @@ const pages = [
 
 export default function Sidebar({ activePage, onPageChange }) {
   return <aside className="sidebar">
-    <div className="brand"><div className="brand-mark"><Activity size={21} /></div><div><strong>BrowseLedger</strong><small>Browser insights</small></div></div>
+    <div className="brand"><div className="brand-mark"><img className="brand-logo" src={brandLogo} alt="" /></div><div><strong>BrowseLedger</strong><small>Browser insights</small></div></div>
     <div className="side-label">WORKSPACE</div>
     {pages.map(([page, label, Icon]) =>
       <button key={page} className={`nav-item ${activePage === page ? "active" : ""}`} onClick={() => onPageChange(page)}>
