@@ -14,7 +14,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
 - Domain-level time and visit summaries with browser-provided website favicons where available.
 - Browsing-time and active-hour charts.
-- Network request counts and partial response `Content-Length` estimates.
+- Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
 - Heuristic ad and tracker request classification.
 - CSV and JSON report exports, pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.

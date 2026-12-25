@@ -60,7 +60,7 @@ export default function BrowsingActivity({ filteredActivity, rangeStart, rangeEn
       </div>
     </div>
     <div className="mt-3.5 overflow-x-auto">
-      <table className="w-full min-w-[760px] table-fixed border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+      <table className="w-full min-w-190 table-fixed border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
         <thead><tr>{[["PAGE", "w-[38%]"], ["WEBSITE", "w-[28%]"], ["STARTED", "w-[24%]"], ["DURATION", "w-[10%]"]].map(([heading, width]) => <th key={heading} className={`${width} border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500`}>{heading}</th>)}</tr></thead>
         <tbody>{visibleActivity.map((item, index) =>
           <tr key={item.id || `${item.startedAt}-${item.domain}-${index}`}>
