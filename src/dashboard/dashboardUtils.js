@@ -57,8 +57,7 @@ export function getRange(period, customStart, customEnd) {
 export function pageTitle(page) {
   return {
     overview: "Overview",
-    websites: "Websites",
-    activity: "Browsing activity",
+    websites: "Websites & activity",
     time: "Time analytics",
     network: "Network usage",
     ads: "Ads & trackers",

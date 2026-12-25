@@ -1,17 +1,85 @@
-import React from "react";
-import { EmptyState } from "../components/DashboardComponents.jsx";
+import React, { useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { EmptyState, WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { domainTitle, formatDuration } from "../dashboardUtils.js";
 
-export default function BrowsingActivity({ filteredActivity }) {
-  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-    <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Browsing timeline</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Chronological active-tab activity</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">{filteredActivity.length} visits</span></div>
+function formatActivityDuration(seconds) {
+  if (seconds > 0 && seconds < 60) return `${seconds}s`;
+  return formatDuration(seconds);
+}
+
+export default function BrowsingActivity({ filteredActivity, rangeStart, rangeEnd }) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
+  const matchingActivity = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return filteredActivity
+      .filter((item) => !normalizedQuery || `${item.title || ""} ${item.domain || ""} ${item.url || ""}`.toLowerCase().includes(normalizedQuery))
+      .sort((a, b) => {
+        if (sort === "oldest") return a.startedAt - b.startedAt;
+        if (sort === "longest") return (b.durationSeconds || 0) - (a.durationSeconds || 0) || b.startedAt - a.startedAt;
+        return b.startedAt - a.startedAt;
+      });
+  }, [filteredActivity, query, sort]);
+  const pageCount = Math.max(1, Math.ceil(matchingActivity.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleActivity = matchingActivity.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const firstRecord = matchingActivity.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const lastRecord = Math.min(currentPage * pageSize, matchingActivity.length);
+
+  useEffect(() => {
+    setPage(1);
+  }, [rangeStart, rangeEnd]);
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
+
+  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+    <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
+      <div><h2 className="m-0 text-base font-bold">Browsing activity</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Individual tracked sessions in the selected date range</p></div>
+      <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">{matchingActivity.length.toLocaleString()} sessions</span>
+    </div>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+      <label className="flex w-72 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">
+        <Search size={16} />
+        <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search browsing activity" placeholder="Search pages or websites…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Sort
+          <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+            <option value="recent">Most recent</option><option value="oldest">Oldest</option><option value="longest">Longest</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Rows
+          <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
+            <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
+          </select>
+        </label>
+      </div>
+    </div>
     <div className="mt-3.5 overflow-x-auto">
-      <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0"><thead><tr>{["PAGE", "DOMAIN", "TIME", "DURATION"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
-        <tbody>{[...filteredActivity].sort((a, b) => b.startedAt - a.startedAt).map((item) =>
-          <tr key={item.id || `${item.startedAt}-${item.domain}`}><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.title || domainTitle(item.domain)}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.domain}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{new Date(item.startedAt).toLocaleString()}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatDuration(item.durationSeconds || 0)}</td></tr>
+      <table className="w-full min-w-[760px] table-fixed border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+        <thead><tr>{[["PAGE", "w-[38%]"], ["WEBSITE", "w-[28%]"], ["STARTED", "w-[24%]"], ["DURATION", "w-[10%]"]].map(([heading, width]) => <th key={heading} className={`${width} border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500`}>{heading}</th>)}</tr></thead>
+        <tbody>{visibleActivity.map((item, index) =>
+          <tr key={item.id || `${item.startedAt}-${item.domain}-${index}`}>
+            <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="truncate font-medium" title={item.title || domainTitle(item.domain)}>{item.title || domainTitle(item.domain)}</div></td>
+            <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600"><div className="flex min-w-0 items-center gap-2"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><span className="truncate" title={item.domain}>{domainTitle(item.domain)}</span></div></td>
+            <td className="whitespace-nowrap border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{new Date(item.startedAt).toLocaleString()}</td>
+            <td className="whitespace-nowrap border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatActivityDuration(item.durationSeconds || 0)}</td>
+          </tr>
         )}</tbody>
       </table>
-      {!filteredActivity.length && <EmptyState text="No browsing activity recorded for this range." />}
+      {!matchingActivity.length && <EmptyState text={filteredActivity.length ? "No activity matches your search." : "No browsing activity recorded for this range."} />}
+    </div>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
+      <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstRecord}–{lastRecord} of {matchingActivity.length.toLocaleString()} sessions</span>
+      <div className="flex items-center gap-2">
+        <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous activity page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next activity page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
+      </div>
     </div>
   </section>;
 }

@@ -1,14 +1,13 @@
 import React from "react";
 import {
   Activity, BarChart3, Cpu, Globe2, Lightbulb, FileText,
-  MousePointerClick, Settings, ShieldAlert, ShieldCheck, Wifi
+  Settings, ShieldAlert, ShieldCheck, Wifi
 } from "lucide-react";
 import brandLogo from "../../Assets/browseledger-logo.png";
 
 const pages = [
   ["overview", "Overview", Activity],
-  ["websites", "Websites", Globe2],
-  ["activity", "Browsing activity", MousePointerClick],
+  ["websites", "Websites & activity", Globe2],
   ["time", "Time analytics", BarChart3],
   ["network", "Network usage", Wifi],
   ["ads", "Ads & trackers", ShieldAlert],

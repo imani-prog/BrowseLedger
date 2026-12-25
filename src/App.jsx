@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import Dashboard from "./dashboard/Dashboard.jsx";
 import AdsTrackers from "./dashboard/pages/AdsTrackers.jsx";
 import BrowserResources from "./dashboard/pages/BrowserResources.jsx";
-import BrowsingActivity from "./dashboard/pages/BrowsingActivity.jsx";
 import Insights from "./dashboard/pages/Insights.jsx";
 import NetworkUsage from "./dashboard/pages/NetworkUsage.jsx";
 import Overview from "./dashboard/pages/Overview.jsx";
@@ -57,14 +56,17 @@ export default function App() {
     downloadJson(activityRecords, networkRecords, selectedPeriod);
   }
 
-  const websiteProps = { visibleDomains, query, setQuery, sort, setSort, loading, exportCsv };
+  const websiteProps = {
+    visibleDomains, query, setQuery, sort, setSort, loading, exportCsv,
+    filteredActivity, totalSeconds, totalVisits, uniqueSites,
+    rangeStart: range.start, rangeEnd: range.end
+  };
   const pageViews = {
     overview: <Overview {...{
       totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
       ...websiteProps, filteredRequests, theme: settings.theme
     }} />,
     websites: <Websites {...websiteProps} />,
-    activity: <BrowsingActivity filteredActivity={filteredActivity} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} />,
     ads: <AdsTrackers classifiedRequests={classifiedRequests} />,
