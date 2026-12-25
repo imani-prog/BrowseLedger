@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  ChevronDown, Database, Download, Eye, Search
+  ChevronDown, ChevronLeft, ChevronRight, Database, Download, Eye, Search
 } from "lucide-react";
 import { domainTitle, formatBytes, formatDuration, getLargestType } from "../dashboardUtils.js";
 
@@ -36,23 +36,48 @@ function getFaviconUrl(pageUrl) {
 }
 
 export function WebsitesPanel({ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const pageCount = Math.max(1, Math.ceil(visibleDomains.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const pageDomains = visibleDomains.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const firstWebsite = visibleDomains.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const lastWebsite = Math.min(currentPage * pageSize, visibleDomains.length);
+
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
+
   return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white" id="websites">
     <div className="flex items-center justify-between gap-2.5">
       <div><h2 className="m-0 text-base font-bold">Websites</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Domains with tracked activity in this date range</p></div>
       <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-[13px] font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={exportCsv}><Download size={15} /> Export CSV</button>
     </div>
     <div className="mt-4.25 mb-2.75 flex items-center justify-between">
-      <div className="flex w-61.25 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500"><Search size={16} /><input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" placeholder="Search websites…" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Sort by <select className="appearance-none rounded-[5px] border border-slate-700 bg-slate-800 py-1.5 pr-5.75 pl-2 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={sort} onChange={(event) => setSort(event.target.value)}><option value="time">Time spent</option><option value="visits">Visits</option></select><ChevronDown className="-ml-5.5 pointer-events-none" size={14} /></label>
+      <div className="flex w-61.25 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500"><Search size={16} /><input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" placeholder="Search websites…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></div>
+      <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Sort by <select className="appearance-none rounded-[5px] border border-slate-700 bg-slate-800 py-1.5 pr-5.75 pl-2 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="time">Time spent</option><option value="visits">Visits</option></select><ChevronDown className="-ml-5.5 pointer-events-none" size={14} /></label>
     </div>
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0"><thead><tr><th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">WEBSITE</th><th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">TIME SPENT</th><th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">VISITS</th><th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">LAST ACTIVE</th></tr></thead>
-        <tbody>{visibleDomains.map((item) => <tr key={item.domain}>
+        <tbody>{pageDomains.map((item) => <tr key={item.domain}>
           <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600"><div className="flex items-center gap-2.25"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><strong className="font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">{domainTitle(item.domain)}</strong></div></td>
           <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatDuration(item.seconds)}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{item.visits}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.lastVisit ? new Date(item.lastVisit).toLocaleString() : "—"}</td>
         </tr>)}</tbody>
       </table>
       {!visibleDomains.length && <EmptyState text={loading ? "Loading activity…" : "No websites match this range or search."} />}
+    </div>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
+      <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstWebsite}–{lastWebsite} of {visibleDomains.length.toLocaleString()} websites</span>
+      <div className="flex items-center gap-2">
+        <label className="mr-1 flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Rows
+          <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" aria-label="Rows per page for websites" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
+            <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
+          </select>
+        </label>
+        <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous websites page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next websites page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
+      </div>
     </div>
   </section>;
 }
