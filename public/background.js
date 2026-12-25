@@ -206,7 +206,9 @@ chrome.webRequest.onCompleted.addListener((details) => {
   if (!domain) return;
   getSettings().then((settings) => {
     if (!settings.trackingEnabled || (settings.excludedDomains || []).includes(domain)) return;
-    const bytes = Number(details.responseHeaders?.find((header) => header.name.toLowerCase() === "content-length")?.value || 0);
+    const contentLength = details.responseHeaders?.find((header) => header.name?.toLowerCase() === "content-length")?.value;
+    const parsedBytes = Number.parseInt(contentLength || "", 10);
+    const bytes = Number.isSafeInteger(parsedBytes) && parsedBytes > 0 ? parsedBytes : 0;
     openDatabase().then((db) => new Promise((resolve, reject) => {
       const tx = db.transaction(REQUEST_STORE, "readwrite");
       tx.objectStore(REQUEST_STORE).add({
@@ -221,4 +223,4 @@ chrome.webRequest.onCompleted.addListener((details) => {
       tx.onerror = () => reject(tx.error);
     }).finally(() => db.close())).catch(() => {});
   }).catch(() => {});
-}, { urls: ["<all_urls>"] });
+}, { urls: ["<all_urls>"] }, ["responseHeaders"]);
