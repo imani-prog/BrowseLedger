@@ -26,7 +26,7 @@ export default function Dashboard({
   toggleTheme,
   toggleTracking
 }) {
-  return <div data-theme={settings.theme} className={`group flex min-h-screen min-w-[320px] font-[Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif] [font-synthesis:none] [text-rendering:optimizeLegibility] ${settings.theme === "dark" ? "bg-slate-900 text-slate-100" : "bg-slate-50 text-gray-800"}`}>
+  return <div data-theme={settings.theme} className={`group flex min-h-screen min-w-[320px] font-[Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif] [font-synthesis:none] [text-rendering:optimizeLegibility] ${settings.theme === "dark" ? "bg-slate-900 text-white" : "bg-gray-50 text-gray-800"}`}>
     <Sidebar activePage={activePage} onPageChange={onPageChange} />
     <main className="ml-60.5 w-[calc(100%-242px)] max-w-[1600px] px-10.75 pt-9 pb-6 max-[1050px]:ml-51.25 max-[1050px]:w-[calc(100%-205px)] max-[1050px]:px-6 max-[1050px]:pt-7 max-[760px]:ml-0 max-[760px]:w-full max-[760px]:px-3.75 max-[760px]:pt-5.75">
       <header className="mb-6.75 flex items-center justify-between max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-3.75">

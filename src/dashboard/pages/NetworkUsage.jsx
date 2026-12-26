@@ -183,7 +183,7 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
         </div>
       </div>
       <div className="mt-3.5 overflow-x-auto">
-        <table className="w-full min-w-[850px] border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+        <table className="w-full min-w-212.5 border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
           <thead><tr>{["REQUEST", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{visibleRequests.map((request, index) => {
             const domain = getRequestDomain(request.url);
