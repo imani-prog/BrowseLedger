@@ -147,25 +147,25 @@ export default function Insights({
       {previousActivity.length ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-lg border border-slate-700 border-l-2 border-l-indigo-400 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:border-l-indigo-400 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Time shift</strong>
-          <p className="mt-1 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 border-l-2 border-l-indigo-400 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:border-l-indigo-400 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Segment shift</strong>
-          <p className="mt-1 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("recorded segment count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} segments`)}</p>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("recorded segment count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} segments`)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 border-l-2 border-l-indigo-400 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:border-l-indigo-400 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Segment length</strong>
-          <p className="mt-1 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average segment length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average segment length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 border-l-2 border-l-indigo-400 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:border-l-indigo-400 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Site turnover</strong>
-          <p className="mt-1 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} site{newSites.length === 1 ? "" : "s"} appeared; {inactiveSites.length} previous site{inactiveSites.length === 1 ? "" : "s"} had no activity this period.</p>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} site{newSites.length === 1 ? "" : "s"} appeared; {inactiveSites.length} previous site{inactiveSites.length === 1 ? "" : "s"} had no activity this period.</p>
         </div>
         <div className="rounded-lg border border-slate-700 border-l-2 border-l-indigo-400 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:border-l-indigo-400 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Activity regularity</strong>
-          <p className="mt-1 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">Active on {activeDays} of {periodDays} days; the previous period had activity on {previous.daily.length} days.</p>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">Active on {activeDays} of {periodDays} days; the previous period had activity on {previous.daily.length} days.</p>
         </div>
-      </div> : <p className="mt-3 mb-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">There is no activity in the preceding period to compare yet.</p>}
+      </div> : <p className="mt-3 mb-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">No activity was recorded in the preceding equal-length period. Current-period insights remain available, but period-over-period comparisons cannot be calculated.</p>}
     </section>
 
     <section className="mb-4">
@@ -173,7 +173,7 @@ export default function Insights({
       <div className="mt-3 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Browsing concentration</h3>
-          {topSite ? <p className="mt-1.5 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">The leading site accounts for {topSiteShare.toFixed(1)}% of estimated active-tab time; the top three account for {topThreeShare.toFixed(1)}%.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
+          {topSite ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">The leading site accounts for {topSiteShare.toFixed(1)}% of estimated active-tab time; the top three account for {topThreeShare.toFixed(1)}%.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
         </div>
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
@@ -195,19 +195,19 @@ export default function Insights({
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Weekly rhythm</h3>
-          {filteredActivity.length ? <p className="mt-1.5 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{busiestWeekday.weekday} had the most activity starts ({busiestWeekday.segments}); activity occurred on {((activeDays / periodDays) * 100).toFixed(1)}% of days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
+          {filteredActivity.length ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{busiestWeekday.weekday} had the most activity starts ({busiestWeekday.segments}); activity occurred on {((activeDays / periodDays) * 100).toFixed(1)}% of days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
         </div>
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Longest segment</h3>
-          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-[1.5] text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown website"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No activity segments in this range.</p>}
+          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown website"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No activity segments in this range.</p>}
         </div>
       </div>
     </section>
 
     <section className="mb-3 rounded-[10px] border border-slate-700 bg-slate-900 p-3.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-baseline justify-between gap-4 max-[760px]:items-start max-[760px]:flex-col"><div><h2 className="m-0 text-base font-bold">Largest website changes</h2><p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Estimated active-tab time gained or lost against the previous period</p></div><span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{siteMovers.length} notable changes</span></div>
-      {siteMovers.length && previousActivity.length ? <div className="mt-2.5 max-h-72 overflow-auto">
+      {siteMovers.length ? <div className="mt-2.5 max-h-72 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
           <thead><tr>{["WEBSITE", "PREVIOUS", "SELECTED", "CHANGE"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{siteMovers.map((site) => <tr key={site.domain}>
@@ -217,7 +217,7 @@ export default function Insights({
             <td className="border-b border-slate-800 px-2.25 py-2 text-xs tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatSiteChange(site.change)}</td>
           </tr>)}</tbody>
         </table>
-      </div> : <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{previousActivity.length ? "Website activity was unchanged between these periods." : "Website changes will appear when both periods have activity."}</p>}
+      </div> : <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{previousActivity.length ? "Website activity was unchanged between these periods." : filteredActivity.length ? "No website time changes were recorded in the selected period." : "No activity was recorded in the selected or preceding period."}</p>}
     </section>
   </>;
 }
