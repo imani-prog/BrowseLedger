@@ -2,21 +2,23 @@
 
 **Private, local-first browser analytics for Chromium.**
 
-BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts and IndexedDB. It includes a compact popup and a full dashboard with separate pages for browsing insights and local data controls.
+BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts and IndexedDB. It includes a compact popup and a full dashboard for exploring browsing activity, network requests, browser resources and local data controls.
 
 ## Features
 
 - Active-tab time tracking while the browser window is focused.
 - Local IndexedDB storage for activity segments and observed network requests.
 - Popup summary of today's active time, unique websites, activity segments, top website, network requests and estimated response bytes, with manual and periodic refresh.
-- Dashboard pages for overview, websites and activity, time analytics, network usage, ads and trackers, browser resources, insights, reports and settings.
-- Combined Websites & activity page with domain-focused insights, searchable/sortable domain and activity tables, and configurable pagination for both.
-- Date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
-- Domain-level time and visit summaries with browser-provided website favicons where available.
+- Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
+- Shared date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
+- A fixed dashboard header and date-filter toolbar; page statistics and content scroll beneath them. Long tables scroll independently with sticky column headings, and long lists have pagination.
+- A Websites & activity page with searchable, sortable domain and activity tables, browser-provided website favicons and configurable pagination.
+- An Overview top-10 websites table showing estimated active-tab time, tracked segments, average segment length and share of tracked time.
 - Browsing-time and active-hour charts.
 - Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
 - Heuristic ad and tracker request classification.
-- CSV and JSON report exports, pause/resume tracking, configurable data retention and clear-local-data controls.
+- Insights combines period comparisons, plain-language activity summaries and the largest website time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current website changes against zero.
+- Website CSV and JSON report exports from Insights, plus pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
@@ -117,7 +119,6 @@ BrowseLedger/
 │   │       ├── AdsTrackers.jsx
 │   │       ├── BrowserResources.jsx
 │   │       ├── Insights.jsx
-│   │       ├── Reports.jsx
 │   │       └── Settings.jsx
 │   ├── App.jsx
 │   ├── main.jsx
