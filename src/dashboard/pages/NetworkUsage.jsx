@@ -131,9 +131,9 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
 
       <div className="min-w-0 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
         <div><h2 className="m-0 text-base font-bold">Resource types</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Request counts and known response data</p></div>
-        {resourceTypes.length ? <div className="mt-3.5 overflow-x-auto">
+        {resourceTypes.length ? <div className="mt-3.5 max-h-64 overflow-auto">
           <table className="w-full border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-            <thead><tr>{["TYPE", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2 py-2.5 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+            <thead><tr>{["TYPE", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2 py-2.5 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
             <tbody>{resourceTypes.map((item) => <tr key={item.resourceType}>
               <td className="border-b border-slate-800 px-2 py-2.5 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{item.resourceType}</td>
               <td className="border-b border-slate-800 px-2 py-2.5 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.requests.toLocaleString()}</td>
@@ -146,9 +146,9 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top websites by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteTraffic.length.toLocaleString()} websites</span></div>
-      {websiteTraffic.length ? <div className="mt-3.5 overflow-x-auto">
+      {websiteTraffic.length ? <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["WEBSITE", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["WEBSITE", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{websiteTraffic.slice(0, 10).map((item) => <tr key={item.domain}>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="flex items-center gap-2"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><span>{item.domain}</span></div></td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatBytes(item.bytes)}</td>
@@ -182,9 +182,9 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
           </label>
         </div>
       </div>
-      <div className="mt-3.5 overflow-x-auto">
+      <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full min-w-212.5 border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["REQUEST", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["REQUEST", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{visibleRequests.map((request, index) => {
             const domain = getRequestDomain(request.url);
             const status = Number(request.statusCode) || 0;

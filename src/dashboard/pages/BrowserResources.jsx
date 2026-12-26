@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Cpu, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
 
@@ -22,6 +22,8 @@ export default function BrowserResources() {
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -78,8 +80,19 @@ export default function BrowserResources() {
 
   const largestHeapBytes = snapshot?.measuredTabs[0]?.usedBytes || 0;
   const unmeasuredWebTabs = snapshot ? snapshot.eligibleTabCount - snapshot.measuredTabs.length : 0;
+  const measuredTabs = snapshot?.measuredTabs || [];
+  const pageCount = Math.max(1, Math.ceil(measuredTabs.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleTabs = measuredTabs.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const firstTab = measuredTabs.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const lastTab = Math.min(currentPage * pageSize, measuredTabs.length);
 
-  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 pb-3.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
+
+  return <>
+    <section className="mb-4.25 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="flex items-start justify-between gap-2.5">
       <div>
         <h2 className="m-0 text-base font-bold">Browser resources</h2>
@@ -118,27 +131,44 @@ export default function BrowserResources() {
 
     {error && <p className="mt-3 mb-0 text-xs leading-normal text-red-300 group-data-[theme=light]:text-red-700" role="status">{error}</p>}
     {!error && unmeasuredWebTabs > 0 && <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">{unmeasuredWebTabs} web tab{unmeasuredWebTabs === 1 ? "" : "s"} could not be measured. Restricted pages and pages without the Chromium heap API are skipped.</p>}
+    </section>
 
-    <div className="mt-4.5 overflow-x-auto">
+    <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+    <div className="mt-4.5 max-h-96 overflow-auto">
       <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
         <thead><tr>
-          <th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">TAB</th>
-          <th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">WEBSITE</th>
-          <th className="border-b border-slate-700 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:text-gray-500">JS HEAP ESTIMATE</th>
+          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">TAB</th>
+          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">WEBSITE</th>
+          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">JS HEAP ESTIMATE</th>
         </tr></thead>
         <tbody>
-          {snapshot?.measuredTabs.map((tab) => <tr key={tab.id}>
+          {visibleTabs.map((tab) => <tr key={tab.id}>
             <td className="max-w-75 overflow-hidden text-ellipsis border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{tab.title}</td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600"><div className="flex items-center gap-2.25"><WebsiteFavicon domain={tab.domain} pageUrl={tab.url} transparentBackground /><span>{tab.domain}</span></div></td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatBytes(tab.usedBytes)}</td>
           </tr>)}
         </tbody>
       </table>
-      {!loading && !snapshot?.measuredTabs.length && !error && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No measurable web tabs are open.</div>}
+      {!loading && !measuredTabs.length && !error && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No measurable web tabs are open.</div>}
+    </div>
+
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
+      <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstTab}–{lastTab} of {measuredTabs.length.toLocaleString()} tabs</span>
+      <div className="flex items-center gap-2">
+        <label className="mr-1 flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Rows
+          <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
+            <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
+          </select>
+        </label>
+        <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous browser resources page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
+        <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next browser resources page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
+      </div>
     </div>
 
     <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">
       Readings come from Chromium’s non-standard JavaScript heap API, not total tab or process memory. Pages can share heaps, so a reading may over- or under-estimate a site’s usage and may differ from the browser’s memory tooltip. Samples are not stored.
     </p>
-  </section>;
+    </section>
+  </>;
 }
