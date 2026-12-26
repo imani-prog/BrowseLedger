@@ -34,6 +34,11 @@ export default function useDashboardData({ period, customStart, customEnd, query
     () => requests.filter((item) => item.startedAt >= range.start && item.startedAt <= range.end),
     [requests, range.start, range.end]
   );
+  const previousRangeStart = range.start - (range.end - range.start);
+  const previousActivity = useMemo(
+    () => activity.filter((item) => item.startedAt < range.start && item.endedAt > previousRangeStart),
+    [activity, range.start, previousRangeStart]
+  );
   const classifiedRequests = useMemo(
     () => filteredRequests.map((item) => ({ ...item, classification: classifyRequest(item) })),
     [filteredRequests]
@@ -123,6 +128,7 @@ export default function useDashboardData({ period, customStart, customEnd, query
     hourlyData,
     loading,
     message,
+    previousActivity,
     range,
     refresh,
     requestBytes,

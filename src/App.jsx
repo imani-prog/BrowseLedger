@@ -1,11 +1,9 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import Dashboard from "./dashboard/Dashboard.jsx";
 import AdsTrackers from "./dashboard/pages/AdsTrackers.jsx";
 import BrowserResources from "./dashboard/pages/BrowserResources.jsx";
-import Insights from "./dashboard/pages/Insights.jsx";
 import NetworkUsage from "./dashboard/pages/NetworkUsage.jsx";
 import Overview from "./dashboard/pages/Overview.jsx";
-import Reports from "./dashboard/pages/Reports.jsx";
 import Settings from "./dashboard/pages/Settings.jsx";
 import TimeAnalytics from "./dashboard/pages/TimeAnalytics.jsx";
 import Websites from "./dashboard/pages/Websites.jsx";
@@ -14,6 +12,7 @@ import { dayKey } from "./dashboard/dashboardUtils.js";
 import useDashboardData from "./dashboard/hooks/useDashboardData.js";
 
 const DAY = 86400000;
+const Insights = lazy(() => import("./dashboard/pages/Insights.jsx"));
 
 export default function App() {
   const today = dayKey(Date.now());
@@ -34,6 +33,7 @@ export default function App() {
     hourlyData,
     loading,
     message,
+    previousActivity,
     range,
     refresh,
     requestBytes,
@@ -64,15 +64,19 @@ export default function App() {
   const pageViews = {
     overview: <Overview {...{
       totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
-      ...websiteProps, filteredRequests, theme: settings.theme
+      ...websiteProps, domains, filteredRequests, theme: settings.theme
     }} />,
     websites: <Websites {...websiteProps} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} theme={settings.theme} />,
     ads: <AdsTrackers classifiedRequests={classifiedRequests} />,
     resources: <BrowserResources />,
-    insights: <Insights {...{ domains, filteredActivity, totalSeconds }} />,
-    reports: <Reports {...{ exportCsv, exportJson, filteredActivity, filteredRequests, period }} />,
+    insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading insights…</div>}>
+      <Insights {...{
+        exportCsv, exportJson, filteredActivity, filteredRequests,
+        previousActivity, period, rangeStart: range.start, rangeEnd: range.end
+      }} />
+    </Suspense>,
     settings: <Settings {...{ settings, setSettings, toggleTracking, clearData }} />
   };
 

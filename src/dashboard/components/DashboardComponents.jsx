@@ -35,6 +35,11 @@ function getFaviconUrl(pageUrl) {
   return url.toString();
 }
 
+function formatAverageDuration(seconds) {
+  if (seconds > 0 && seconds < 60) return `${Math.round(seconds)}s`;
+  return formatDuration(seconds);
+}
+
 export function WebsitesPanel({ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -78,6 +83,35 @@ export function WebsitesPanel({ visibleDomains, query, setQuery, sort, setSort, 
         <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous websites page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
         <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next websites page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
       </div>
+    </div>
+  </section>;
+}
+
+export function TopWebsitesPanel({ domains, exportCsv }) {
+  const topSites = [...domains]
+    .sort((a, b) => b.seconds - a.seconds || b.visits - a.visits)
+    .slice(0, 10);
+  const totalSeconds = domains.reduce((total, site) => total + site.seconds, 0);
+
+  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white" id="websites">
+    <div className="flex items-center justify-between gap-2.5">
+      <div><h2 className="m-0 text-base font-bold">Top websites</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Websites using the most estimated active-tab time in this range</p></div>
+      <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-[13px] font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={exportCsv}><Download size={15} /> Export CSV</button>
+    </div>
+    {topSites.length ? <div className="mt-3.5 max-h-96 overflow-auto">
+      <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
+        <thead><tr>{["WEBSITE", "ACTIVE TIME", "SEGMENTS", "AVG / SEGMENT", "TIME SHARE"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+        <tbody>{topSites.map((site) => <tr key={site.domain}>
+          <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600"><div className="flex items-center gap-2.25"><WebsiteFavicon domain={site.domain} pageUrl={site.url} /><strong className="font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">{domainTitle(site.domain)}</strong></div></td>
+          <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatDuration(site.seconds)}</td>
+          <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{site.visits.toLocaleString()}</td>
+          <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{formatAverageDuration(site.seconds / site.visits)}</td>
+          <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{totalSeconds ? `${((site.seconds / totalSeconds) * 100).toFixed(1)}%` : "—"}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <EmptyState text="No websites recorded for this date range." />}
+    <div className="mt-3 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
+      <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {topSites.length} of {domains.length.toLocaleString()} websites</span>
     </div>
   </section>;
 }

@@ -2,11 +2,11 @@ import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
 import { Clock3, Download, Globe2, MousePointerClick } from "lucide-react";
 import { formatBytes, formatDuration } from "../dashboardUtils.js";
-import { EmptyState, StatCard, NetworkPanel, WebsitesPanel } from "../components/DashboardComponents.jsx";
+import { EmptyState, StatCard, NetworkPanel, TopWebsitesPanel } from "../components/DashboardComponents.jsx";
 
 export default function Overview({
   totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
-  visibleDomains, query, setQuery, sort, setSort, loading, exportCsv, filteredRequests, theme
+  domains, exportCsv, filteredRequests, theme
 }) {
   const chartColors = theme === "dark"
     ? { grid: "var(--color-slate-800)", axis: "var(--color-slate-400)", tooltipBackground: "var(--color-slate-800)", tooltipBorder: "var(--color-slate-700)", tooltipText: "var(--color-slate-100)", activeBar: "var(--color-emerald-400)" }
@@ -45,7 +45,7 @@ export default function Overview({
         </ResponsiveContainer></div>
       </div>
     </section>
-    <WebsitesPanel {...{ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }} />
+    <TopWebsitesPanel domains={domains} exportCsv={exportCsv} />
     <NetworkPanel filteredRequests={filteredRequests} requestBytes={requestBytes} />
   </>;
 }

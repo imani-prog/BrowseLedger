@@ -63,7 +63,6 @@ export function pageTitle(page) {
     ads: "Ads & trackers",
     resources: "Browser resources",
     insights: "Insights",
-    reports: "Reports",
     settings: "Settings"
   }[page] || "Overview";
 }
@@ -94,32 +93,6 @@ export function classifyRequest(record) {
   if (advertising.some((pattern) => text.includes(pattern))) return "Advertising";
   if (tracking.some((pattern) => text.includes(pattern))) return "Tracking";
   return "Normal";
-}
-
-export function buildInsights(domains, activity, totalSeconds) {
-  if (!activity.length) {
-    return [{ title: "No activity in this range", text: "BrowseLedger has no tracked active-tab segments to analyze yet." }];
-  }
-  const top = domains[0];
-  const hourCounts = Array.from({ length: 24 }, (_, hour) => ({
-    hour,
-    count: activity.filter((item) => new Date(item.startedAt).getHours() === hour).length
-  }));
-  const busiest = hourCounts.reduce((best, item) => item.count > best.count ? item : best, hourCounts[0]);
-  return [
-    {
-      title: top ? `${top.domain} is your top domain` : "Top domain unavailable",
-      text: top ? `You spent ${formatDuration(top.seconds)} across ${top.visits} recorded segment${top.visits === 1 ? "" : "s"}.` : "No domain data is available."
-    },
-    {
-      title: `${busiest.count ? `${String(busiest.hour).padStart(2, "0")}:00` : "No hour"} was the most active`,
-      text: busiest.count ? `${busiest.count} recorded activity segment${busiest.count === 1 ? "" : "s"} began during this hour.` : "No activity segments were available."
-    },
-    {
-      title: "Estimated total active time",
-      text: `${formatDuration(totalSeconds)} was recorded across ${activity.length} active-tab segment${activity.length === 1 ? "" : "s"}. This is not verified attention time.`
-    }
-  ];
 }
 
 export function getLargestType(records) {

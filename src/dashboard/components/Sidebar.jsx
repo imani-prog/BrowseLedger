@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  Activity, BarChart3, Cpu, Globe2, Lightbulb, FileText,
+  Activity, BarChart3, Cpu, Globe2, Lightbulb,
   Settings, ShieldAlert, ShieldCheck, Wifi
 } from "lucide-react";
 import brandLogo from "../../Assets/browseledger-logo.png";
@@ -13,7 +13,6 @@ const pages = [
   ["ads", "Ads & trackers", ShieldAlert],
   ["resources", "Browser resources", Cpu],
   ["insights", "Insights", Lightbulb],
-  ["reports", "Reports", FileText],
   ["settings", "Settings", Settings]
 ];
 
@@ -37,5 +36,5 @@ export default function Sidebar({ activePage, onPageChange }) {
       </div>
       <div className="px-2 pt-4.25 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">BrowseLedger v0.1.0</div>
     </div>
-  </aside>;
+  </aside>
 }
