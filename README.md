@@ -86,8 +86,12 @@ BrowseLedger does not transmit browsing records to a server. Activity and reques
 
 ## Project structure
 
+Generated `dist/` output and installed `node_modules/` are omitted.
+
 ```text
 BrowseLedger/
+├── .gitignore
+├── README.md
 ├── public/
 │   ├── background.js
 │   ├── icons/
@@ -130,7 +134,8 @@ BrowseLedger/
 ├── index.html
 ├── popup.html
 ├── vite.config.js
-└── package.json
+├── package.json
+└── package-lock.json
 ```
 
 Dashboard and popup styling uses Tailwind utility classes directly in their React components. `src/index.css` only loads Tailwind's generated utilities; it contains no app-specific styles.
