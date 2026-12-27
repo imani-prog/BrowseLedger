@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
-import { classifyRequest, dayKey, getRange } from "../dashboardUtils.js";
+import { classifyRequest, dayKey, getPreviousRangeStart, getRange } from "../dashboardUtils.js";
+import { filterActivityInRange, filterRequestsInRange } from "../utils/activityRanges.js";
 
 export default function useDashboardData({ period, customStart, customEnd, query, sort }) {
   const [activity, setActivity] = useState([]);
@@ -27,16 +28,16 @@ export default function useDashboardData({ period, customStart, customEnd, query
 
   const range = getRange(period, customStart, customEnd);
   const filteredActivity = useMemo(
-    () => activity.filter((item) => item.startedAt < range.end && item.endedAt > range.start),
+    () => filterActivityInRange(activity, range.start, range.end),
     [activity, range.start, range.end]
   );
   const filteredRequests = useMemo(
-    () => requests.filter((item) => item.startedAt >= range.start && item.startedAt <= range.end),
+    () => filterRequestsInRange(requests, range.start, range.end),
     [requests, range.start, range.end]
   );
-  const previousRangeStart = range.start - (range.end - range.start);
+  const previousRangeStart = getPreviousRangeStart(range.start, range.end);
   const previousActivity = useMemo(
-    () => activity.filter((item) => item.startedAt < range.start && item.endedAt > previousRangeStart),
+    () => filterActivityInRange(activity, previousRangeStart, range.start),
     [activity, range.start, previousRangeStart]
   );
   const classifiedRequests = useMemo(

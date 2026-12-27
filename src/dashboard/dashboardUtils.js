@@ -1,5 +1,3 @@
-const DAY = 86400000;
-
 export const formatDuration = (seconds) => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -19,27 +17,38 @@ export const domainTitle = (domain) => domain || "Unknown site";
 
 export function getRange(period, customStart, customEnd) {
   const now = new Date();
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const end = tomorrow.getTime();
   if (period === "custom") {
+    const start = customStart ? new Date(`${customStart}T00:00:00`) : new Date(today);
+    if (!customStart) start.setDate(start.getDate() - 6);
+    const customEndExclusive = customEnd ? new Date(`${customEnd}T00:00:00`) : tomorrow;
+    if (customEnd) customEndExclusive.setDate(customEndExclusive.getDate() + 1);
     return {
-      start: customStart ? new Date(`${customStart}T00:00:00`).getTime() : end - 7 * DAY,
-      end: customEnd ? new Date(`${customEnd}T23:59:59.999`).getTime() : end
+      start: start.getTime(),
+      end: customEndExclusive.getTime()
     };
   }
   if (period === "yesterday") {
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return { start: todayStart - DAY, end: todayStart };
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    return { start: yesterday.getTime(), end: today.getTime() };
   }
   if (period === "this-week") {
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const mondayOffset = (today.getDay() + 6) % 7;
-    return { start: today.getTime() - mondayOffset * DAY, end };
+    const monday = new Date(today);
+    monday.setDate(monday.getDate() - mondayOffset);
+    return { start: monday.getTime(), end };
   }
   if (period === "last-week") {
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const mondayOffset = (today.getDay() + 6) % 7;
-    const thisWeekStart = today.getTime() - mondayOffset * DAY;
-    return { start: thisWeekStart - 7 * DAY, end: thisWeekStart };
+    const thisWeekStart = new Date(today);
+    thisWeekStart.setDate(thisWeekStart.getDate() - mondayOffset);
+    const lastWeekStart = new Date(thisWeekStart);
+    lastWeekStart.setDate(lastWeekStart.getDate() - 7);
+    return { start: lastWeekStart.getTime(), end: thisWeekStart.getTime() };
   }
   if (period === "this-month") {
     return { start: new Date(now.getFullYear(), now.getMonth(), 1).getTime(), end };
@@ -51,7 +60,20 @@ export function getRange(period, customStart, customEnd) {
     };
   }
   const days = period === "today" ? 1 : period === "7d" ? 7 : period === "14d" ? 14 : period === "30d" ? 30 : period === "90d" ? 90 : period === "365d" ? 365 : 7;
-  return { start: end - days * DAY, end };
+  const start = new Date(today);
+  start.setDate(start.getDate() - days + 1);
+  return { start: start.getTime(), end };
+}
+
+export function getPreviousRangeStart(rangeStart, rangeEnd) {
+  const start = new Date(rangeStart);
+  const end = new Date(rangeEnd);
+  const rangeDays = Math.round((
+    Date.UTC(end.getFullYear(), end.getMonth(), end.getDate()) -
+    Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
+  ) / 86400000);
+  start.setDate(start.getDate() - rangeDays);
+  return start.getTime();
 }
 
 export function pageTitle(page) {

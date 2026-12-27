@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Download } from "lucide-react";
 import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
+import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -66,16 +67,6 @@ function formatSegmentDuration(seconds) {
   return formatDuration(seconds);
 }
 
-function describeChange(label, current, previous, formatValue) {
-  if (!previous && !current) return `There was no ${label} in either period.`;
-  if (!previous) return `The selected period recorded ${formatValue(current)}; there was no previous ${label} to compare.`;
-  const difference = current - previous;
-  if (!difference) return `${label[0].toUpperCase()}${label.slice(1)} was unchanged from the previous period.`;
-  const change = ((Math.abs(difference) / previous) * 100).toFixed(1);
-  const direction = difference > 0 ? "increased" : "decreased";
-  return `${label[0].toUpperCase()}${label.slice(1)} ${direction} ${change}% (${formatValue(Math.abs(difference))}) compared with the previous period.`;
-}
-
 function formatSiteChange(seconds) {
   if (!seconds) return "—";
   return `${seconds > 0 ? "+" : "−"}${formatSegmentDuration(Math.abs(seconds))}`;
@@ -96,6 +87,7 @@ export default function Insights({
     [filteredActivity, rangeStart, rangeEnd]
   );
   const previous = useMemo(() => summarizeActivity(previousActivity), [previousActivity]);
+  const comparisonState = getComparisonState(filteredActivity, previousActivity);
   const activeDays = current.daily.filter((day) => day.seconds > 0).length;
   const totalDays = current.daily.length;
   const mostFrequentSite = current.sites.reduce(
@@ -141,7 +133,7 @@ export default function Insights({
         <p className="m-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Compared with the immediately preceding period of equal length</p>
       </div>
       <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. It is not necessarily a separate website visit.</p>
-      {previousActivity.length ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
+      {comparisonState.available ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-lg border border-slate-700  bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked time</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
@@ -162,7 +154,7 @@ export default function Insights({
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Activity regularity</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">Active on {activeDays} of {periodDays} days; the previous period had activity on {previous.daily.length} days.</p>
         </div>
-      </div> : <p className="mt-3 mb-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">No activity was recorded in the preceding equal-length period. Current-period insights remain available, but period-over-period comparisons cannot be calculated.</p>}
+      </div> : <p className="mt-3 mb-0 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{comparisonState.message}</p>}
     </section>
 
     <section className="mb-4">

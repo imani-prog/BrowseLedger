@@ -2,9 +2,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
-
-const TAB_MEASUREMENT_TIMEOUT_MS = 5000;
-const TAB_MEASUREMENT_TIMEOUT_MESSAGE = "Tab measurement timed out.";
+import {
+  getMeasurementFailure,
+  TAB_MEASUREMENT_TIMEOUT_MESSAGE,
+  TAB_MEASUREMENT_TIMEOUT_MS,
+  withTimeout
+} from "../utils/browserResources.js";
 const TAB_STATUS_LABELS = {
   unsupported: "API unavailable",
   restricted: "Access blocked",
@@ -19,14 +22,6 @@ function readPageHeap() {
   return Number.isFinite(usedBytes) ? { supported: true, usedBytes } : { supported: false };
 }
 
-function withTimeout(promise, timeoutMs, message) {
-  let timeoutId;
-  const timeout = new Promise((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
-}
-
 function getWebTabUrl(tab) {
   if (!tab.id || !tab.url) return null;
   try {
@@ -35,17 +30,6 @@ function getWebTabUrl(tab) {
   } catch {
     return null;
   }
-}
-
-function getMeasurementFailure(error) {
-  const message = error?.message || String(error);
-  if (message === TAB_MEASUREMENT_TIMEOUT_MESSAGE) {
-    return { status: "timed-out", statusMessage: "No response in 5 seconds. Retry after the page loads." };
-  }
-  if (/cannot access|permission|restricted|cannot be scripted|not allowed/i.test(message)) {
-    return { status: "restricted", statusMessage: "The browser blocked tab access." };
-  }
-  return { status: "failed", statusMessage: message || "The heap check failed unexpectedly." };
 }
 
 export default function BrowserResources() {

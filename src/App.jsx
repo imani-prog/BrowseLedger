@@ -1,7 +1,6 @@
 import React, { lazy, Suspense, useState } from "react";
 import Dashboard from "./dashboard/Dashboard.jsx";
 import AdsTrackers from "./dashboard/pages/AdsTrackers.jsx";
-import BrowserResources from "./dashboard/pages/BrowserResources.jsx";
 import NetworkUsage from "./dashboard/pages/NetworkUsage.jsx";
 import Overview from "./dashboard/pages/Overview.jsx";
 import Settings from "./dashboard/pages/Settings.jsx";
@@ -12,6 +11,7 @@ import { dayKey } from "./dashboard/dashboardUtils.js";
 import useDashboardData from "./dashboard/hooks/useDashboardData.js";
 
 const DAY = 86400000;
+const BrowserResources = lazy(() => import("./dashboard/pages/BrowserResources.jsx"));
 const Insights = lazy(() => import("./dashboard/pages/Insights.jsx"));
 
 export default function App() {
@@ -70,7 +70,9 @@ export default function App() {
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} theme={settings.theme} />,
     ads: <AdsTrackers classifiedRequests={classifiedRequests} />,
-    resources: <BrowserResources />,
+    resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading browser resources…</div>}>
+      <BrowserResources />
+    </Suspense>,
     insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading insights…</div>}>
       <Insights {...{
         exportCsv, exportJson, filteredActivity, filteredRequests,
