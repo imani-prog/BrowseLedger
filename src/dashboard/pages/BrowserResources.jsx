@@ -3,9 +3,20 @@ import { ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
 
+const TAB_MEASUREMENT_TIMEOUT_MS = 5000;
+const TAB_MEASUREMENT_TIMEOUT_MESSAGE = "Tab measurement timed out.";
+
 function readPageHeap() {
   const usedBytes = performance.memory?.usedJSHeapSize;
   return Number.isFinite(usedBytes) ? usedBytes : null;
+}
+
+function withTimeout(promise, timeoutMs, message) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
 }
 
 function getWebTabUrl(tab) {
@@ -33,17 +44,25 @@ export default function BrowserResources() {
         throw new Error("Live measurements are available only in the installed extension.");
       }
 
-      const tabs = await chrome.tabs.query({});
+      const tabs = await withTimeout(
+        chrome.tabs.query({}),
+        TAB_MEASUREMENT_TIMEOUT_MS,
+        "Timed out while reading open browser tabs."
+      );
       const webTabs = tabs.flatMap((tab) => {
         const url = getWebTabUrl(tab);
         return url ? [{ tab, url }] : [];
       });
       const results = await Promise.allSettled(webTabs.map(async ({ tab, url }) => {
-        const [injection] = await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          world: "MAIN",
-          func: readPageHeap
-        });
+        const [injection] = await withTimeout(
+          chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            world: "MAIN",
+            func: readPageHeap
+          }),
+          TAB_MEASUREMENT_TIMEOUT_MS,
+          TAB_MEASUREMENT_TIMEOUT_MESSAGE
+        );
         const usedBytes = injection?.result;
         if (!Number.isFinite(usedBytes)) return null;
         return {
@@ -57,12 +76,17 @@ export default function BrowserResources() {
       const measuredTabs = results.flatMap((result) =>
         result.status === "fulfilled" && result.value ? [result.value] : []
       ).sort((a, b) => b.usedBytes - a.usedBytes);
+      const timedOutTabs = results.filter((result) =>
+        result.status === "rejected" && result.reason?.message === TAB_MEASUREMENT_TIMEOUT_MESSAGE
+      ).length;
       setSnapshot({
         openTabCount: tabs.length,
         eligibleTabCount: webTabs.length,
         measuredTabs
       });
-      if (webTabs.length && !measuredTabs.length) {
+      if (timedOutTabs) {
+        setError(`${timedOutTabs} web tab${timedOutTabs === 1 ? "" : "s"} did not respond to the heap check in time. ${measuredTabs.length} of ${webTabs.length} tabs were measured; try refreshing after pages finish loading.`);
+      } else if (webTabs.length && !measuredTabs.length) {
         setError("No open web tabs exposed a JavaScript heap reading. Check site access, or try again after pages finish loading.");
       }
     } catch (loadError) {
@@ -96,7 +120,7 @@ export default function BrowserResources() {
     <div className="flex items-start justify-between gap-2.5">
       <div>
         <h2 className="m-0 text-base font-bold">Browser resources</h2>
-        <p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Best-effort live measurements</p>
+        <p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Live readings for currently open web tabs; date filters do not apply</p>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -149,7 +173,8 @@ export default function BrowserResources() {
           </tr>)}
         </tbody>
       </table>
-      {!loading && !measuredTabs.length && !error && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No measurable web tabs are open.</div>}
+      {loading && !measuredTabs.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500" role="status">Checking open tabs for JavaScript heap readings…</div>}
+      {!loading && !measuredTabs.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{error ? "No measurable tab readings are available. See the message above." : "No measurable web tabs are open."}</div>}
     </div>
 
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
