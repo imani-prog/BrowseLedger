@@ -6,7 +6,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 
 ## Features
 
-- Active-tab time tracking while the browser window is focused.
+- Active-tab time tracking while the browser window is focused, paused after 60 seconds without system input or immediately when the screen is locked.
 - Local IndexedDB storage for activity segments and observed network requests.
 - Popup summary of today's active time, unique websites, activity segments, top website, network requests and estimated response bytes, with manual and periodic refresh.
 - Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
@@ -72,7 +72,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Measurement limitations — read before relying on the numbers
 
-- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused. It does not measure gaze, attention, scrolling or whether the user is actually reading. The one-minute checkpoint reduces loss if the service worker is suspended, but can create small timing inaccuracies around tab switches and browser lifecycle events.
+- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. The one-minute checkpoint reduces loss if the service worker is suspended, but can create small timing inaccuracies around tab switches and browser lifecycle events.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Restricted pages and pages without the API are skipped. Samples are only taken while Browser Resources is open and are not stored.
@@ -82,7 +82,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. It uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
 
 ## Project structure
 

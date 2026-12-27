@@ -1,6 +1,6 @@
 // BrowseLedger MV3 service worker.
 // Tracking is approximate: elapsed time is attributed to the active tab while
-// the browser window is focused. It does not measure attention or idle time.
+// the browser window is focused and Chrome reports recent user activity.
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
 const ACTIVITY_STORE = "activity";
@@ -8,6 +8,16 @@ const REQUEST_STORE = "requests";
 const SESSION_KEY = "browseledgerActiveSession";
 const SETTINGS_KEY = "browseledgerSettings";
 const FLUSH_INTERVAL_MINUTES = 1;
+const IDLE_DETECTION_INTERVAL_SECONDS = 60;
+
+let sessionOperationQueue = Promise.resolve();
+
+function queueSessionOperation(operation) {
+  sessionOperationQueue = sessionOperationQueue
+    .then(operation)
+    .catch((error) => console.error("BrowseLedger session update failed:", error));
+  return sessionOperationQueue;
+}
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -82,6 +92,19 @@ function setSession(session) {
   return chrome.storage.session.set({ [SESSION_KEY]: session });
 }
 
+function getUserActivityState() {
+  return new Promise((resolve, reject) => {
+    chrome.idle.queryState(IDLE_DETECTION_INTERVAL_SECONDS, (state) => {
+      const error = chrome.runtime.lastError;
+      if (error) {
+        reject(new Error(error.message));
+        return;
+      }
+      resolve(state);
+    });
+  });
+}
+
 async function recordActivity(session, endedAt) {
   if (!session || !session.startedAt || endedAt <= session.startedAt) return;
   const seconds = Math.round((endedAt - session.startedAt) / 1000);
@@ -104,13 +127,17 @@ async function recordActivity(session, endedAt) {
   db.close();
 }
 
-async function stopCurrentSession() {
+async function stopCurrentSession(endedAt = Date.now()) {
   const session = await getSession();
-  if (session) await recordActivity(session, Date.now());
+  if (session) await recordActivity(session, endedAt);
   await setSession(null);
 }
 
 async function startSession(tabId) {
+  if (await getUserActivityState() !== "active") {
+    await setSession(null);
+    return;
+  }
   const settings = await getSettings();
   if (!settings.trackingEnabled) {
     await setSession(null);
@@ -128,6 +155,10 @@ async function startSession(tabId) {
     await setSession(null);
     return;
   }
+  if (await getUserActivityState() !== "active") {
+    await setSession(null);
+    return;
+  }
   await setSession({
     tabId,
     domain,
@@ -138,6 +169,10 @@ async function startSession(tabId) {
 }
 
 async function switchToTab(tabId) {
+  if (await getUserActivityState() !== "active") {
+    await stopCurrentSession();
+    return;
+  }
   await stopCurrentSession();
   await startSession(tabId);
 }
@@ -152,52 +187,76 @@ async function refreshActiveTab() {
   }
 }
 
+chrome.idle.setDetectionInterval(IDLE_DETECTION_INTERVAL_SECONDS);
+chrome.idle.onStateChanged.addListener((state) => {
+  queueSessionOperation(() => {
+    if (state === "active") return refreshActiveTab();
+    return stopCurrentSession();
+  });
+});
+
 chrome.tabs.onActivated.addListener(({ tabId }) => {
-  switchToTab(tabId).catch(() => {});
+  queueSessionOperation(() => switchToTab(tabId));
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (!changeInfo.url && changeInfo.status !== "complete") return;
-  getSession().then(async (session) => {
+  queueSessionOperation(async () => {
+    const session = await getSession();
     if (session && session.tabId === tabId) await switchToTab(tabId);
     else if (tab.active && changeInfo.status === "complete") await refreshActiveTab();
-  }).catch(() => {});
+  });
 });
 
-chrome.tabs.onRemoved.addListener(async (tabId) => {
-  const session = await getSession();
-  if (session && session.tabId === tabId) {
-    await stopCurrentSession();
-    await refreshActiveTab();
-  }
+chrome.tabs.onRemoved.addListener((tabId) => {
+  queueSessionOperation(async () => {
+    const session = await getSession();
+    if (session && session.tabId === tabId) {
+      await stopCurrentSession();
+      await refreshActiveTab();
+    }
+  });
 });
 
-chrome.windows.onFocusChanged.addListener(async (windowId) => {
-  if (windowId === chrome.windows.WINDOW_ID_NONE) {
-    await stopCurrentSession();
-  } else {
-    const tabs = await chrome.tabs.query({ active: true, windowId });
-    if (tabs[0]) await switchToTab(tabs[0].id);
-  }
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  queueSessionOperation(async () => {
+    if (windowId === chrome.windows.WINDOW_ID_NONE) {
+      await stopCurrentSession();
+    } else {
+      const tabs = await chrome.tabs.query({ active: true, windowId });
+      if (tabs[0]) await switchToTab(tabs[0].id);
+    }
+  });
 });
 
 chrome.alarms.create("browseledger-flush", { periodInMinutes: FLUSH_INTERVAL_MINUTES });
-chrome.alarms.onAlarm.addListener(async (alarm) => {
+chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== "browseledger-flush") return;
-  await deleteExpiredRecords();
-  const session = await getSession();
-  if (!session) return;
-  await recordActivity(session, Date.now());
-  await setSession({ ...session, startedAt: Date.now() });
+  queueSessionOperation(async () => {
+    await deleteExpiredRecords();
+    const session = await getSession();
+    if (!session) return;
+    if (await getUserActivityState() !== "active") {
+      await stopCurrentSession();
+      return;
+    }
+    const endedAt = Date.now();
+    await recordActivity(session, endedAt);
+    await setSession({ ...session, startedAt: endedAt });
+  });
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  deleteExpiredRecords().catch(() => {});
-  refreshActiveTab().catch(() => {});
+  queueSessionOperation(async () => {
+    await deleteExpiredRecords();
+    await refreshActiveTab();
+  });
 });
 chrome.runtime.onInstalled.addListener(() => {
-  deleteExpiredRecords().catch(() => {});
-  refreshActiveTab().catch(() => {});
+  queueSessionOperation(async () => {
+    await deleteExpiredRecords();
+    await refreshActiveTab();
+  });
 });
 
 chrome.webRequest.onCompleted.addListener((details) => {
