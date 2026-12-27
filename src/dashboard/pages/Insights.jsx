@@ -140,22 +140,23 @@ export default function Insights({
         <h2 className="m-0 text-base font-bold">Period changes</h2>
         <p className="m-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Compared with the immediately preceding period of equal length</p>
       </div>
+      <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. It is not necessarily a separate website visit.</p>
       {previousActivity.length ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-lg border border-slate-700  bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
-          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Time shift</strong>
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked time</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
-          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Segment shift</strong>
-          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("recorded segment count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} segments`)}</p>
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked intervals</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("tracked interval count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} intervals`)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
-          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Segment length</strong>
-          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average segment length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Average interval length</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average tracked interval length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
-          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Site turnover</strong>
-          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} site{newSites.length === 1 ? "" : "s"} appeared; {inactiveSites.length} previous site{inactiveSites.length === 1 ? "" : "s"} had no activity this period.</p>
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Website changes</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} website{newSites.length === 1 ? "" : "s"} had tracked time only in the selected period; {inactiveSites.length} had tracked time only in the previous period.</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Activity regularity</strong>
@@ -179,12 +180,12 @@ export default function Insights({
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Weekly rhythm</h3>
-          {filteredActivity.length ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{busiestWeekday.weekday} had the most activity starts ({busiestWeekday.segments}); activity occurred on {((activeDays / periodDays) * 100).toFixed(1)}% of days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
+          {filteredActivity.length ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">Most tracked intervals began on {busiestWeekday.weekday} ({busiestWeekday.segments}); browsing was recorded on {((activeDays / periodDays) * 100).toFixed(1)}% of selected days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Available after activity is recorded.</p>}
         </div>
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-          <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Longest segment</h3>
-          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown website"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No activity segments in this range.</p>}
+          <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Longest tracked interval</h3>
+          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown website"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No tracked intervals in this range.</p>}
         </div>
       </div>
     </section>

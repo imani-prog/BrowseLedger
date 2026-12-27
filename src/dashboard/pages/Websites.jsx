@@ -19,10 +19,10 @@ export default function Websites({
 
   return <>
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
-      <StatCard icon={MousePointerClick} label="Most visited website" value={topSiteValue} note={topSite ? `${topSite.visits.toLocaleString()} tracked visits` : "No matching website"} />
-      <StatCard icon={Globe2} label="Returning websites" value={returningSites.toLocaleString()} note="Websites with repeat visits" />
-      <StatCard icon={Activity} label="One-visit websites" value={singleVisitSites.toLocaleString()} note="Websites visited once" />
-      <StatCard icon={BarChart3} label="Visits per website" value={averageVisits} note="Average for matching websites" />
+      <StatCard icon={MousePointerClick} label="Most tracked website" value={topSiteValue} note={topSite ? `${topSite.visits.toLocaleString()} tracked intervals` : "No matching website"} />
+      <StatCard icon={Globe2} label="Websites with multiple intervals" value={returningSites.toLocaleString()} note="More than one tracked time interval" />
+      <StatCard icon={Activity} label="Websites with one interval" value={singleVisitSites.toLocaleString()} note="One saved stretch of tracked time" />
+      <StatCard icon={BarChart3} label="Average intervals per website" value={averageVisits} note="For matching websites" />
     </section>
     <WebsitesPanel {...{ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }} />
     <BrowsingActivity {...{ filteredActivity, rangeStart, rangeEnd }} />

@@ -15,7 +15,7 @@ export default function Overview({
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
       <StatCard icon={Clock3} label="Time on websites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
       <StatCard icon={Globe2} label="Unique websites" value={uniqueSites.toLocaleString()} note="Domains with recorded activity" />
-      <StatCard icon={MousePointerClick} label="Recorded visits" value={totalVisits.toLocaleString()} note="Tracked tab activity segments" />
+      <StatCard icon={MousePointerClick} label="Tracked intervals" value={totalVisits.toLocaleString()} note="Saved stretches of active-tab time, not separate visits" />
       <StatCard icon={Download} label="Observed response bytes" value={formatBytes(requestBytes)} note="Partial network estimate" />
     </section>
     <section className="mb-3.75 grid grid-cols-[1.4fr_1fr] gap-3.5 max-[760px]:grid-cols-1">
@@ -33,7 +33,7 @@ export default function Overview({
         </ResponsiveContainer></div> : <EmptyState text="No browsing activity recorded for this period yet." />}
       </div>
       <div className="min-w-0 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 pb-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-        <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Active hours</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">When browsing activity was recorded</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">24 hours</span></div>
+        <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Active hours</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Tracked time intervals by hour</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">24 hours</span></div>
         <div className="mt-3.5 h-51.25"><ResponsiveContainer width="100%" height="100%">
           <BarChart data={hourlyData} margin={{ top: 12, right: 4, left: -24, bottom: 0 }}>
             <CartesianGrid stroke={chartColors.grid} vertical={false} />

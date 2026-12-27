@@ -1,5 +1,5 @@
 export function downloadCsv(domains, period) {
-  const rows = [["domain", "time_seconds", "visits", "last_visit"]];
+  const rows = [["domain", "time_seconds", "tracked_intervals", "last_tracked_at"]];
   domains.forEach((item) => rows.push([item.domain, item.seconds, item.visits, new Date(item.lastVisit).toISOString()]));
   const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

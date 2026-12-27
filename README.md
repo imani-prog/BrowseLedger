@@ -7,13 +7,13 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 ## Features
 
 - Active-tab time tracking while the browser window is focused, paused after 60 seconds without system input or immediately when the screen is locked.
-- Local IndexedDB storage for activity segments and observed network requests.
-- Popup summary of today's active time, unique websites, activity segments, top website, network requests and estimated response bytes, with manual and periodic refresh.
+- Local IndexedDB storage for tracked time intervals and observed network requests.
+- Popup summary of today's active time, unique websites, tracked intervals, top website, network requests and estimated response bytes, with manual and periodic refresh.
 - Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
 - Shared date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
 - A fixed dashboard header and date-filter toolbar; page statistics and content scroll beneath them. Long tables scroll independently with sticky column headings, and long lists have pagination.
-- A Websites & activity page with searchable, sortable domain and activity tables, browser-provided website favicons and configurable pagination.
-- An Overview top-10 websites table showing estimated active-tab time, tracked segments, average segment length and share of tracked time.
+- A Websites & activity page with searchable, sortable domain and activity tables, browser-provided website favicons and configurable pagination. Interval counts are saved stretches of active-tab time, not individual visits.
+- An Overview top-10 websites table showing estimated active-tab time, tracked intervals, average interval length and share of tracked time.
 - Browsing-time and active-hour charts.
 - Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
 - Heuristic ad and tracker request classification.
@@ -65,19 +65,19 @@ The Vite development server previews the React dashboard and popup pages. The pr
 
 IndexedDB database: `browseledger`
 
-- `activity`: one record per measured active-tab segment.
+- `activity`: one record per measured stretch of active-tab time, usually about a minute or less. These intervals are not necessarily separate website visits.
 - `requests`: observed completed HTTP(S) requests and available response metadata.
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
 ## Measurement limitations — read before relying on the numbers
 
-- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. The one-minute checkpoint reduces loss if the service worker is suspended, but can create small timing inaccuracies around tab switches and browser lifecycle events.
+- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Restricted pages and pages without the API are skipped. Samples are only taken while Browser Resources is open and are not stored.
 - **Ad requests are not ad impressions.** The ad and tracker page uses heuristic domain and URL patterns. A matching request does not prove that an ad was displayed or that tracking succeeded, and the patterns are not a maintained blocklist.
-- **All visited pages are not yet a full history mirror.** The initial version records active-tab segments and associated URLs, not every redirect, background navigation or historical browser visit.
+- **All visited pages are not yet a full history mirror.** The initial version records tracked active-tab intervals and associated URLs, not every redirect, background navigation or historical browser visit.
 - Incognito is not enabled by default. Do not add the `incognito` manifest mode unless you intentionally design and disclose that behavior.
 
 ## Privacy
