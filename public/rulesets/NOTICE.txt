@@ -1,0 +1,13 @@
+EasyList and EasyPrivacy filter data
+
+Source lists:
+https://easylist.to/easylist/easylist.txt
+https://easylist.to/easylist/easyprivacy.txt
+
+The source lists and the compiled rules distributed here are maintained by and
+derived from the EasyList community filter lists. The lists are dual-licensed
+under CC BY-SA 3.0 and GNU GPL version 3.0. This distribution converts
+supported blocking and exception rules to Chromium Declarative Net Request
+rules; unsupported rules and non-blocking actions are omitted.
+
+License information: https://easylist.to/pages/licence.html

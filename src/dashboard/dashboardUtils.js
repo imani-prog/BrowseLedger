@@ -102,19 +102,8 @@ export function getRequestDomain(url) {
   }
 }
 
-export function classifyRequest(record) {
-  const text = `${getRequestDomain(record.url)} ${record.url || ""}`.toLowerCase();
-  const advertising = [
-    "doubleclick", "googlesyndication", "googleadservices", "adnxs", "advert", "adsystem",
-    "criteo", "taboola", "outbrain", "pubmatic", "rubiconproject"
-  ];
-  const tracking = [
-    "google-analytics", "analytics", "segment.", "mixpanel", "hotjar", "sentry",
-    "facebook.net", "connect.facebook", "clarity.ms", "newrelic", "datadoghq"
-  ];
-  if (advertising.some((pattern) => text.includes(pattern))) return "Advertising";
-  if (tracking.some((pattern) => text.includes(pattern))) return "Tracking";
-  return "Normal";
+export function isClientBlockedRequest(record) {
+  return record.error === "net::ERR_BLOCKED_BY_CLIENT";
 }
 
 export function getLargestType(records) {

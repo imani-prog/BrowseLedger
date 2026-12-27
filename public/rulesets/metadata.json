@@ -1,0 +1,21 @@
+{
+  "updatedAt": "2026-12-27T02:29:58.707Z",
+  "lists": [
+    {
+      "id": "easylist",
+      "source": "https://easylist.to/easylist/easylist.txt",
+      "version": "202612270213",
+      "ruleCount": 57841,
+      "unsupportedRuleCount": 2795,
+      "omittedActionRuleCount": 3
+    },
+    {
+      "id": "easyprivacy",
+      "source": "https://easylist.to/easylist/easyprivacy.txt",
+      "version": "202612270224",
+      "ruleCount": 57153,
+      "unsupportedRuleCount": 38,
+      "omittedActionRuleCount": 4
+    }
+  ]
+}

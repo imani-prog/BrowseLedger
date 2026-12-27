@@ -3,6 +3,7 @@ const DB_VERSION = 1;
 const SETTINGS_KEY = "browseledgerSettings";
 const DEFAULT_SETTINGS = {
   trackingEnabled: true,
+  adBlockingEnabled: false,
   excludedDomains: [],
   retentionDays: 365,
   theme: "light"

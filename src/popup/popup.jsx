@@ -60,7 +60,7 @@ function Popup() {
     });
     return [...totals.values()].sort((a, b) => b.seconds - a.seconds)[0] || null;
   }, [todayActivity]);
-  const todayRequests = requestRecords.filter((item) => item.startedAt >= todayStart && item.startedAt < tomorrowStart);
+  const todayRequests = requestRecords.filter((item) => !item.error && item.startedAt >= todayStart && item.startedAt < tomorrowStart);
   const responseBytes = todayRequests.reduce((sum, item) => sum + (item.bytes || 0), 0);
   const uniqueSites = new Set(todayActivity.map((item) => item.domain)).size;
   const dateLabel = today.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });

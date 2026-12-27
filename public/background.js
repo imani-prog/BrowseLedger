@@ -7,8 +7,10 @@ const ACTIVITY_STORE = "activity";
 const REQUEST_STORE = "requests";
 const SESSION_KEY = "browseledgerActiveSession";
 const SETTINGS_KEY = "browseledgerSettings";
+const FILTER_RULESET_IDS = ["easylist", "easyprivacy"];
 const FLUSH_INTERVAL_MINUTES = 1;
 const IDLE_DETECTION_INTERVAL_SECONDS = 60;
+const requestStartTimes = new Map();
 
 let sessionOperationQueue = Promise.resolve();
 
@@ -53,7 +55,7 @@ function getDomain(url) {
 function getSettings() {
   return new Promise((resolve) => {
     chrome.storage.local.get(SETTINGS_KEY, (result) => {
-      resolve(result[SETTINGS_KEY] || { trackingEnabled: true, excludedDomains: [], retentionDays: 365 });
+      resolve(result[SETTINGS_KEY] || { trackingEnabled: true, adBlockingEnabled: false, excludedDomains: [], retentionDays: 365 });
     });
   });
 }
@@ -125,6 +127,50 @@ async function recordActivity(session, endedAt) {
     tx.onerror = () => reject(tx.error);
   });
   db.close();
+}
+
+async function storeRequestRecord(record) {
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(REQUEST_STORE, "readwrite");
+      tx.objectStore(REQUEST_STORE).add(record);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function syncFilterBlocking() {
+  if (!chrome.declarativeNetRequest || !chrome.permissions) return;
+  const settings = await getSettings();
+  const hasPermission = await chrome.permissions.contains({ permissions: ["declarativeNetRequest"] });
+  if (!hasPermission) {
+    if (settings.adBlockingEnabled) {
+      console.warn("BrowseLedger blocking permission was revoked; disabling the saved setting.");
+      await chrome.storage.local.set({
+        [SETTINGS_KEY]: { ...settings, adBlockingEnabled: false }
+      });
+    }
+    return;
+  }
+
+  const enabledRulesets = await chrome.declarativeNetRequest.getEnabledRulesets();
+  const shouldEnable = settings.adBlockingEnabled;
+  const enableRulesetIds = shouldEnable
+    ? FILTER_RULESET_IDS.filter((id) => !enabledRulesets.includes(id))
+    : [];
+  const disableRulesetIds = shouldEnable
+    ? []
+    : FILTER_RULESET_IDS.filter((id) => enabledRulesets.includes(id));
+  if (enableRulesetIds.length || disableRulesetIds.length) {
+    await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds });
+  }
+  await chrome.declarativeNetRequest.setExtensionActionOptions({
+    displayActionCountAsBadgeText: shouldEnable
+  });
 }
 
 async function stopCurrentSession(endedAt = Date.now()) {
@@ -249,37 +295,70 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onStartup.addListener(() => {
   queueSessionOperation(async () => {
     await deleteExpiredRecords();
+    await syncFilterBlocking();
     await refreshActiveTab();
   });
 });
 chrome.runtime.onInstalled.addListener(() => {
   queueSessionOperation(async () => {
     await deleteExpiredRecords();
+    await syncFilterBlocking();
     await refreshActiveTab();
   });
 });
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "local" || !changes[SETTINGS_KEY]) return;
+  queueSessionOperation(syncFilterBlocking);
+});
+
+chrome.webRequest.onBeforeRequest.addListener((details) => {
+  requestStartTimes.set(details.requestId, details.timeStamp || Date.now());
+}, { urls: ["http://*/*", "https://*/*"] });
+
+chrome.webRequest.onBeforeRedirect.addListener((details) => {
+  requestStartTimes.delete(details.requestId);
+}, { urls: ["http://*/*", "https://*/*"] });
 
 chrome.webRequest.onCompleted.addListener((details) => {
   if (!["http://", "https://"].some((prefix) => details.url.startsWith(prefix))) return;
   const domain = getDomain(details.url);
   if (!domain) return;
+  const startedAt = requestStartTimes.get(details.requestId);
+  requestStartTimes.delete(details.requestId);
+  const completedAt = details.timeStamp || Date.now();
   getSettings().then((settings) => {
     if (!settings.trackingEnabled || (settings.excludedDomains || []).includes(domain)) return;
     const contentLength = details.responseHeaders?.find((header) => header.name?.toLowerCase() === "content-length")?.value;
     const parsedBytes = Number.parseInt(contentLength || "", 10);
     const bytes = Number.isSafeInteger(parsedBytes) && parsedBytes > 0 ? parsedBytes : 0;
-    openDatabase().then((db) => new Promise((resolve, reject) => {
-      const tx = db.transaction(REQUEST_STORE, "readwrite");
-      tx.objectStore(REQUEST_STORE).add({
-        domain,
-        url: details.url,
-        startedAt: details.timeStamp || Date.now(),
-        bytes,
-        resourceType: details.type || "other",
-        statusCode: details.statusCode
-      });
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    }).finally(() => db.close())).catch(() => {});
-  }).catch(() => {});
+    storeRequestRecord({
+      domain,
+      url: details.url,
+      startedAt: completedAt,
+      bytes,
+      durationMs: startedAt ? Math.max(0, completedAt - startedAt) : 0,
+      resourceType: details.type || "other",
+      statusCode: details.statusCode
+    }).catch((error) => console.error("BrowseLedger request recording failed:", error));
+  }).catch((error) => console.error("BrowseLedger request settings failed:", error));
 }, { urls: ["<all_urls>"] }, ["responseHeaders"]);
+
+chrome.webRequest.onErrorOccurred.addListener((details) => {
+  requestStartTimes.delete(details.requestId);
+  if (details.error !== "net::ERR_BLOCKED_BY_CLIENT" || details.tabId < 0) return;
+  const domain = getDomain(details.url);
+  if (!domain) return;
+  getSettings().then(async (settings) => {
+    if ((!settings.trackingEnabled && !settings.adBlockingEnabled) || (settings.excludedDomains || []).includes(domain)) return;
+    await storeRequestRecord({
+      domain,
+      url: details.url,
+      startedAt: details.timeStamp || Date.now(),
+      bytes: 0,
+      resourceType: details.type || "other",
+      error: details.error,
+      blockSource: "client"
+    });
+  }).catch((error) => console.error("BrowseLedger blocked-request recording failed:", error));
+}, { urls: ["<all_urls>"] });
