@@ -1,67 +1,87 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Database, ShieldAlert, Timer } from "lucide-react";
-import { formatBytes, formatDuration, getRequestDomain } from "../dashboardUtils.js";
-import { EmptyState, StatCard } from "../components/DashboardComponents.jsx";
-import { estimateBlockedSavings } from "../utils/blockedRequestStats.js";
+import React, { useEffect, useState } from "react";
+import { ExternalLink, ShieldAlert } from "lucide-react";
+import { findInstalledBlockers } from "../utils/blockerDetection.js";
 
-export default function AdsTrackers({ filteredRequests, blockedRequests, adBlockingEnabled }) {
-  const [pageSize, setPageSize] = useState(10);
-  const [page, setPage] = useState(1);
-  const matchingRequests = useMemo(
-    () => [...blockedRequests].sort((a, b) => b.startedAt - a.startedAt),
-    [blockedRequests]
-  );
-  const savings = useMemo(
-    () => estimateBlockedSavings([...filteredRequests, ...blockedRequests]),
-    [filteredRequests, blockedRequests]
-  );
-  const pageCount = Math.max(1, Math.ceil(matchingRequests.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleRequests = matchingRequests.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const firstRequest = matchingRequests.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const lastRequest = Math.min(currentPage * pageSize, matchingRequests.length);
-  const estimatedTime = savings.durationMs
-    ? savings.durationMs < 60000
-      ? `${Math.round(savings.durationMs / 1000)} sec`
-      : formatDuration(savings.durationMs / 1000)
-    : "—";
+const STORE_SEARCH_URL = "https://chromewebstore.google.com/search/ad%20blocker";
+
+export default function AdsTrackers() {
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [braveDetected, setBraveDetected] = useState(false);
 
   useEffect(() => {
-    setPage((currentPage) => Math.min(currentPage, pageCount));
-  }, [pageCount]);
+    async function detectBrave() {
+      if (typeof navigator.brave?.isBrave !== "function") return;
+      try {
+        setBraveDetected(await navigator.brave.isBrave());
+      } catch (detectionError) {
+        console.warn("Could not detect Brave:", detectionError);
+      }
+    }
+    detectBrave();
+  }, []);
 
-  return <>
-    <section className="mb-4.25 grid grid-cols-3 gap-3.25 max-[1050px]:grid-cols-2">
-      <StatCard icon={ShieldAlert} label="Blocked requests observed" value={matchingRequests.length.toLocaleString()} note={`BrowseLedger filter rules ${adBlockingEnabled ? "enabled" : "paused"}`} />
-      <StatCard icon={Database} label="Estimated bandwidth saved" value={savings.byteRequests ? formatBytes(savings.bytes) : "—"} note={`${savings.byteRequests.toLocaleString()} of ${matchingRequests.length.toLocaleString()} blocks estimated from observed response sizes`} />
-      <StatCard icon={Timer} label="Estimated request time avoided" value={savings.durationRequests ? estimatedTime : "—"} note="Uses observed request durations; not page-load time" />
-    </section>
-    <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-      <div className="mb-3 rounded-md bg-slate-800 px-3 py-2.5 text-xs leading-relaxed text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
-        BrowseLedger can block ad and tracker requests using the optional EasyList and EasyPrivacy rules in Settings. This table contains requests surfaced to the extension as <code className="text-slate-300 group-data-[theme=light]:text-gray-700">ERR_BLOCKED_BY_CLIENT</code>. That signal may also come from other browser protections or extensions and does not prove every request was an ad or tracker; Chromium does not expose Brave Shields' private totals. Savings are estimates based only on successful requests of the same resource type. Older records cannot be reconstructed.
+  async function checkInstalledBlockers() {
+    setChecking(true);
+    setError("");
+    setResult(null);
+    try {
+      if (typeof chrome === "undefined" || !chrome.permissions || !chrome.management) {
+        throw new Error("Installed-extension detection is only available in the installed Chromium extension.");
+      }
+      const granted = await chrome.permissions.request({ permissions: ["management"] });
+      if (!granted) {
+        setResult({ status: "permission-denied", blockers: [], braveDetected: false });
+        return;
+      }
+
+      const extensions = await chrome.management.getAll();
+      setResult({ status: "checked", blockers: findInstalledBlockers(extensions) });
+    } catch (checkError) {
+      console.error("Installed ad-blocker check failed:", checkError);
+      setError(`Could not check installed blockers: ${checkError.message}`);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return <section className="rounded-[10px] border border-slate-700 bg-slate-900 p-5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+    <div className="flex items-start gap-3">
+      <ShieldAlert className="mt-0.5 shrink-0 text-amber-400" size={22} />
+      <div className="min-w-0">
+        <h2 className="m-0 text-base font-bold">Check your browser's ad blockers</h2>
+        <p className="mt-2 mb-0 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:text-gray-600">
+          Blockers do not share their private blocked-ad counts through a browser API. BrowseLedger can identify some installed blockers, but cannot read their reports. Use the button to check for common extensions; your browser will ask permission to read the installed list, which is checked locally and not saved or sent.
+        </p>
+        {braveDetected && <p className="mt-2 mb-0 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:text-gray-600">Brave detected: Shields is built in. This does not reveal whether Shields is enabled for a site or how many items it blocked.</p>}
+        <button
+          className="mt-3 inline-flex cursor-pointer items-center justify-center gap-2 rounded-[7px] border border-slate-700 bg-slate-800 px-3 py-2 text-[13px] font-[650] text-slate-300 hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100"
+          disabled={checking}
+          onClick={checkInstalledBlockers}
+        >
+          {checking ? "Checking…" : "Check installed blockers"}
+        </button>
+
+        {error && <p className="mt-3 mb-0 text-[13px] text-rose-300 group-data-[theme=light]:text-red-700" role="alert">{error}</p>}
+
+        {result?.status === "permission-denied" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+          Permission was not granted, so BrowseLedger could not check installed extensions. You can still browse blockers in the <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Chrome Web Store</a>.
+        </div>}
+
+        {result?.status === "checked" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+          {result.blockers.length > 0
+            ? <>
+              <p className="mt-0 mb-1.5">{braveDetected ? "Other " : ""}possible installed blockers:</p>
+              <ul className="mt-0 mb-2 pl-5">{result.blockers.map((blocker) =>
+                <li key={blocker.id}>{blocker.name} ({blocker.enabled ? "enabled" : "disabled"}{blocker.identifiedBy === "extension name" ? ", identified by name" : ""})</li>
+              )}</ul>
+            </>
+            : !braveDetected && <p className="m-0">No common ad blocker was recognized. Other or renamed blockers may not be detected.</p>}
+          <p className="mt-2 mb-0">Browser extensions do not expose their private blocked-ad history to BrowseLedger, so this check cannot show their blocked counts. View reports in the browser or blocker itself.</p>
+          {result.blockers.length === 0 && !braveDetected && <p className="mt-2 mb-0"><a className="inline-flex items-center gap-1 text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Find an ad blocker in the Chrome Web Store <ExternalLink size={13} /></a></p>}
+        </div>}
       </div>
-      <div className="max-h-96 overflow-auto">
-        <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["REQUEST DOMAIN", "BLOCK SIGNAL", "RESOURCE", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
-          <tbody>{visibleRequests.map((item) =>
-            <tr key={item.id || `${item.startedAt}-${item.url}`}><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{getRequestDomain(item.url)}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.error}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.resourceType || "other"}</td><td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{new Date(item.startedAt).toLocaleString()}</td></tr>
-          )}</tbody>
-        </table>
-        {!matchingRequests.length && <EmptyState text="No requests marked ERR_BLOCKED_BY_CLIENT in this date range." />}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
-        <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstRequest}–{lastRequest} of {matchingRequests.length.toLocaleString()} requests</span>
-        <div className="flex items-center gap-2">
-          <label className="mr-1 flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Rows
-            <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
-              <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
-            </select>
-          </label>
-          <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
-          <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous ads and trackers page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
-          <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next ads and trackers page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
-        </div>
-      </div>
-    </section>
-  </>;
+    </div>
+  </section>;
 }

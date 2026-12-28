@@ -102,10 +102,6 @@ export function getRequestDomain(url) {
   }
 }
 
-export function isClientBlockedRequest(record) {
-  return record.error === "net::ERR_BLOCKED_BY_CLIENT";
-}
-
 export function getLargestType(records) {
   if (!records.length) return "—";
   const totals = {};

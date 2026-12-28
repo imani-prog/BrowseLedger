@@ -125,6 +125,6 @@ export function NetworkPanel({ filteredRequests, requestBytes }) {
       <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Largest recorded resource type</span><strong className="text-base">{getLargestType(filteredRequests)}</strong></div>
     </div>
     <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Network figures are estimates. Content-Length is often absent, compressed or cached transfers may not be represented, and request records do not equal total device data usage.</p>
-  </section>;
+  </section>
 }
 

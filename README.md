@@ -16,7 +16,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - An Overview top-10 websites table showing estimated active-tab time, tracked intervals, average interval length and share of tracked time.
 - Browsing-time and active-hour charts.
 - Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
-- An opt-in Ads & trackers blocker using Chromium's Declarative Net Request API with EasyList and EasyPrivacy network rules.
+- An Ads & trackers page that can check for common installed blockers after explicit permission, offers a Chrome Web Store link when none are recognized, and explains that blocker totals are not exposed to extensions.
 - Insights combines period comparisons, plain-language activity summaries and the largest website time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current website changes against zero.
 - Website CSV and JSON report exports from Insights, plus pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
@@ -66,7 +66,7 @@ The Vite development server previews the React dashboard and popup pages. The pr
 IndexedDB database: `browseledger`
 
 - `activity`: one record per measured stretch of active-tab time, usually about a minute or less. These intervals are not necessarily separate website visits.
-- `requests`: observed completed HTTP(S) requests and available response metadata, plus surfaced `ERR_BLOCKED_BY_CLIENT` events. Block events have no response bytes or completion duration; network usage metrics exclude them.
+- `requests`: observed completed HTTP(S) requests and available response metadata. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
@@ -76,15 +76,13 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Each tab shows whether its reading is unavailable, access was blocked, the check timed out or the check failed, so unsupported pages are distinguishable from measurement problems. Non-web browser pages are skipped. Samples are only taken while Browser Resources is open and are not stored.
-- **Ad blocking is opt-in and separate from browser Shields.** BrowseLedger can enable its own EasyList and EasyPrivacy DNR rules from Settings. It also records `ERR_BLOCKED_BY_CLIENT` events surfaced to the extension, but Chromium does not identify which blocker caused an event or expose Brave Shields' private totals. Blocked-request bandwidth and duration are estimates based on successful requests of the same resource type; they are not exact savings or page-load time.
-- **Filter-list coverage depends on browser rule capacity.** The generated rules include supported blocking and exception rules from EasyList and EasyPrivacy. Enabling the blocker requires enough static-rule capacity in Chromium; BrowseLedger checks the available quota before enabling both lists. Update them explicitly with `npm run update:filters`; this downloads current lists from the official sources and regenerates local rulesets.
-- **Filter-list attribution.** EasyList and EasyPrivacy are dual licensed under [CC BY-SA 3.0](https://easylist.to/pages/licence.html) and GPLv3; the compiled network rules are derived from those lists.
+- **Blocked-ad reports are not available through standard extension APIs.** Chrome and Brave do not let ordinary extensions read other blockers' private per-request histories or Brave Shields' aggregate totals. A generic `ERR_BLOCKED_BY_CLIENT` failure does not identify the blocker or prove that the request was an ad, so BrowseLedger does not count it as an ad block or block requests itself. The Ads & trackers page can identify common extension names after the user grants optional access to the installed-extension list, but this does not expose block counts. Use the browser or installed blocker to view its own reports.
 - **All visited pages are not yet a full history mirror.** The initial version records tracked active-tab intervals and associated URLs, not every redirect, background navigation or historical browser visit.
 - Incognito is not enabled by default. Do not add the `incognito` manifest mode unless you intentionally design and disclose that behavior.
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites. It declares Chromium's `declarativeNetRequest` permission because its manifest packages static filter lists; the rules remain disabled unless the user enables blocking in Settings. It uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
 
 ## Project structure
 
@@ -101,14 +99,7 @@ BrowseLedger/
 │   │   ├── icon32.png
 │   │   ├── icon48.png
 │   │   └── icon128.png
-│   ├── rulesets/
-│   │   ├── easylist.json
-│   │   ├── easyprivacy.json
-│   │   ├── metadata.json
-│   │   └── NOTICE.txt
 │   └── manifest.json
-├── scripts/
-│   └── updateFilterLists.mjs
 ├── src/
 │   ├── Assets/
 │   │   ├── Blue Analytics  Logo.png
@@ -125,8 +116,8 @@ BrowseLedger/
 │   │   ├── utils/
 │   │   │   ├── activityRanges.js
 │   │   │   ├── activityRanges.test.js
-│   │   │   ├── blockedRequestStats.js
-│   │   │   ├── blockedRequestStats.test.js
+│   │   │   ├── blockerDetection.js
+│   │   │   ├── blockerDetection.test.js
 │   │   │   ├── browserResources.js
 │   │   │   ├── browserResources.test.js
 │   │   │   ├── insightComparisons.js

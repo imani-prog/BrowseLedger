@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
-import { dayKey, getPreviousRangeStart, getRange, isClientBlockedRequest } from "../dashboardUtils.js";
+import { dayKey, getPreviousRangeStart, getRange } from "../dashboardUtils.js";
 import { filterActivityInRange, filterRequestsInRange } from "../utils/activityRanges.js";
 
 export default function useDashboardData({ period, customStart, customEnd, query, sort }) {
   const [activity, setActivity] = useState([]);
   const [requests, setRequests] = useState([]);
-  const [settings, setSettings] = useState({ trackingEnabled: true, adBlockingEnabled: false, excludedDomains: [], retentionDays: 365, theme: "light" });
+  const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -31,17 +31,9 @@ export default function useDashboardData({ period, customStart, customEnd, query
     () => filterActivityInRange(activity, range.start, range.end),
     [activity, range.start, range.end]
   );
-  const rangeRequests = useMemo(
-    () => filterRequestsInRange(requests, range.start, range.end),
-    [requests, range.start, range.end]
-  );
   const filteredRequests = useMemo(
-    () => rangeRequests.filter((request) => !request.error),
-    [rangeRequests]
-  );
-  const blockedRequests = useMemo(
-    () => rangeRequests.filter(isClientBlockedRequest),
-    [rangeRequests]
+    () => filterRequestsInRange(requests, range.start, range.end).filter((request) => !request.error),
+    [requests, range.start, range.end]
   );
   const previousRangeStart = getPreviousRangeStart(range.start, range.end);
   const previousActivity = useMemo(
@@ -95,45 +87,6 @@ export default function useDashboardData({ period, customStart, customEnd, query
     setMessage(next.trackingEnabled ? "Tracking enabled." : "Tracking paused.");
   }
 
-  async function toggleAdBlocking() {
-    const enabling = !settings.adBlockingEnabled;
-    if (typeof chrome === "undefined" || !chrome.declarativeNetRequest) {
-      setMessage("Ad and tracker blocking is only available in the installed Chromium extension.");
-      return;
-    }
-    try {
-      if (enabling) {
-        const rulesetResponse = await fetch(chrome.runtime.getURL("rulesets/metadata.json"));
-        if (!rulesetResponse.ok) throw new Error("Could not read the packaged filter-list metadata.");
-        const metadata = await rulesetResponse.json();
-        const requiredRules = metadata.lists.reduce((total, list) => total + list.ruleCount, 0);
-        const availableRules = await chrome.declarativeNetRequest.getAvailableStaticRuleCount?.();
-        if (Number.isFinite(availableRules) && availableRules < requiredRules) {
-          throw new Error(`The browser has room for ${availableRules.toLocaleString()} static rules; these lists require ${requiredRules.toLocaleString()}.`);
-        }
-        await chrome.declarativeNetRequest.updateEnabledRulesets({
-          enableRulesetIds: ["easylist", "easyprivacy"]
-        });
-      } else {
-        await chrome.declarativeNetRequest.updateEnabledRulesets({
-          disableRulesetIds: ["easylist", "easyprivacy"]
-        });
-      }
-      await chrome.declarativeNetRequest.setExtensionActionOptions({
-        displayActionCountAsBadgeText: enabling
-      });
-      if (!enabling) await chrome.action.setBadgeText({ text: "" });
-
-      const next = { ...settings, adBlockingEnabled: enabling };
-      await saveSettings(next);
-      setSettings(next);
-      setMessage(enabling ? "BrowseLedger ad and tracker blocking enabled." : "BrowseLedger ad and tracker blocking paused.");
-    } catch (error) {
-      console.error("BrowseLedger blocking setting failed:", error);
-      setMessage(`Could not update ad and tracker blocking: ${error.message}`);
-    }
-  }
-
   async function toggleTheme() {
     const next = { ...settings, theme: settings.theme === "dark" ? "light" : "dark" };
     await saveSettings(next);
@@ -164,7 +117,6 @@ export default function useDashboardData({ period, customStart, customEnd, query
 
   return {
     chartData,
-    blockedRequests,
     clearData,
     domains,
     filteredActivity,
@@ -181,7 +133,6 @@ export default function useDashboardData({ period, customStart, customEnd, query
     settings,
     toggleTheme,
     toggleTracking,
-    toggleAdBlocking,
     totalSeconds,
     totalVisits,
     uniqueSites,

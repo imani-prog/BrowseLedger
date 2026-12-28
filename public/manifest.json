@@ -13,23 +13,11 @@
     "storage",
     "alarms",
     "webNavigation",
-    "webRequest",
-    "declarativeNetRequest"
+    "webRequest"
   ],
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "easylist",
-        "enabled": false,
-        "path": "rulesets/easylist.json"
-      },
-      {
-        "id": "easyprivacy",
-        "enabled": false,
-        "path": "rulesets/easyprivacy.json"
-      }
-    ]
-  },
+  "optional_permissions": [
+    "management"
+  ],
   "host_permissions": [
     "<all_urls>"
   ],

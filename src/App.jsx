@@ -25,7 +25,6 @@ export default function App() {
   const dashboardData = useDashboardData({ period, customStart, customEnd, query, sort });
   const {
     chartData,
-    blockedRequests,
     clearData,
     domains,
     filteredActivity,
@@ -40,7 +39,6 @@ export default function App() {
     setMessage,
     setSettings,
     settings,
-    toggleAdBlocking,
     toggleTracking,
     toggleTheme,
     totalSeconds,
@@ -70,7 +68,7 @@ export default function App() {
     websites: <Websites {...websiteProps} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} theme={settings.theme} />,
-    ads: <AdsTrackers filteredRequests={filteredRequests} blockedRequests={blockedRequests} adBlockingEnabled={settings.adBlockingEnabled} />,
+    ads: <AdsTrackers />,
     resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading browser resources…</div>}>
       <BrowserResources />
     </Suspense>,
@@ -80,7 +78,7 @@ export default function App() {
         previousActivity, period, rangeStart: range.start, rangeEnd: range.end
       }} />
     </Suspense>,
-    settings: <Settings {...{ settings, setSettings, toggleTracking, toggleAdBlocking, clearData }} />
+    settings: <Settings {...{ settings, setSettings, toggleTracking, clearData }} />
   };
 
   return <Dashboard
