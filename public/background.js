@@ -9,17 +9,18 @@ const ACTIVITY_STORE = "activity";
 const REQUEST_STORE = "requests";
 const SESSION_KEY = "browseledgerActiveSession";
 const SETTINGS_KEY = "browseledgerSettings";
+const CLEAR_LOCAL_DATA_MESSAGE = "browseledger.clearLocalData";
 const FLUSH_INTERVAL_MINUTES = 1;
 const IDLE_DETECTION_INTERVAL_SECONDS = 60;
 const requestStartTimes = new Map();
+let requestGeneration = 0;
 
 let sessionOperationQueue = Promise.resolve();
 
 function queueSessionOperation(operation) {
-  sessionOperationQueue = sessionOperationQueue
-    .then(operation)
-    .catch((error) => console.error("BrowseLedger session update failed:", error));
-  return sessionOperationQueue;
+  const result = sessionOperationQueue.then(operation);
+  sessionOperationQueue = result.catch((error) => console.error("BrowseLedger session update failed:", error));
+  return result;
 }
 
 function openDatabase() {
@@ -138,6 +139,22 @@ async function storeRequestRecord(record) {
       tx.objectStore(REQUEST_STORE).add(record);
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function clearAllRecords() {
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([ACTIVITY_STORE, REQUEST_STORE], "readwrite");
+      tx.objectStore(ACTIVITY_STORE).clear();
+      tx.objectStore(REQUEST_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Could not clear local records."));
     });
   } finally {
     db.close();
@@ -282,6 +299,24 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== CLEAR_LOCAL_DATA_MESSAGE) return;
+  queueSessionOperation(async () => {
+    await chrome.storage.session.remove(SESSION_KEY);
+    requestGeneration += 1;
+    requestStartTimes.clear();
+    await clearAllRecords();
+    await refreshActiveTab();
+  }).then(
+    () => sendResponse({ success: true }),
+    (error) => sendResponse({
+      success: false,
+      error: error instanceof Error ? error.message : String(error)
+    })
+  );
+  return true;
+});
+
 chrome.storage.onChanged.addListener((changes, areaName) => {
   const settingChange = changes[SETTINGS_KEY];
   if (areaName !== "local" || !settingChange) return;
@@ -303,7 +338,10 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 chrome.webRequest.onBeforeRequest.addListener((details) => {
-  requestStartTimes.set(details.requestId, details.timeStamp || Date.now());
+  requestStartTimes.set(details.requestId, {
+    startedAt: details.timeStamp || Date.now(),
+    generation: requestGeneration
+  });
 }, { urls: ["http://*/*", "https://*/*"] });
 
 chrome.webRequest.onBeforeRedirect.addListener((details) => {
@@ -314,24 +352,27 @@ chrome.webRequest.onCompleted.addListener((details) => {
   if (!["http://", "https://"].some((prefix) => details.url.startsWith(prefix))) return;
   const domain = getDomain(details.url);
   if (!domain) return;
-  const startedAt = requestStartTimes.get(details.requestId);
+  const request = requestStartTimes.get(details.requestId);
   requestStartTimes.delete(details.requestId);
+  if (!request) return;
   const completedAt = details.timeStamp || Date.now();
-  getSettings().then((settings) => {
+  queueSessionOperation(async () => {
+    if (request.generation !== requestGeneration) return;
+    const settings = await getSettings();
     if (!shouldTrackDomain(settings, domain)) return;
     const contentLength = details.responseHeaders?.find((header) => header.name?.toLowerCase() === "content-length")?.value;
     const parsedBytes = Number.parseInt(contentLength || "", 10);
     const bytes = Number.isSafeInteger(parsedBytes) && parsedBytes > 0 ? parsedBytes : 0;
-    storeRequestRecord({
+    await storeRequestRecord({
       domain,
       url: details.url,
       startedAt: completedAt,
       bytes,
-      durationMs: startedAt ? Math.max(0, completedAt - startedAt) : 0,
+      durationMs: Math.max(0, completedAt - request.startedAt),
       resourceType: details.type || "other",
       statusCode: details.statusCode
-    }).catch((error) => console.error("BrowseLedger request recording failed:", error));
-  }).catch((error) => console.error("BrowseLedger request settings failed:", error));
+    });
+  });
 }, { urls: ["<all_urls>"] }, ["responseHeaders"]);
 
 chrome.webRequest.onErrorOccurred.addListener((details) => {

@@ -8,7 +8,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 
 - Active-tab time tracking while the browser window is focused, paused after 60 seconds without system input or immediately when the screen is locked.
 - The service worker enforces pause and excluded-domain settings; changing either stops the current interval promptly, and resuming rechecks the active tab.
-- Local IndexedDB storage for tracked time intervals and observed network requests.
+- Local IndexedDB storage for tracked time intervals and observed network requests. Clear local data runs through the background worker's serialized operation queue so active sessions and pre-clear pending requests cannot repopulate it.
 - Popup summary of today's active time, unique websites, tracked intervals, top website, network requests and estimated response bytes, with manual and periodic refresh.
 - Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
 - Shared date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.

@@ -51,6 +51,27 @@ export async function getAllRecords(storeName) {
 }
 
 export async function clearAllRecords() {
+  if (hasChromeStorage()) {
+    if (!chrome.runtime?.sendMessage) {
+      throw new Error("The background service worker is unavailable; local data was not cleared.");
+    }
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ type: "browseledger.clearLocalData" }, (response) => {
+        const error = chrome.runtime.lastError;
+        if (error) {
+          const message = error.message.includes("Receiving end does not exist")
+            ? "The BrowseLedger background worker is not responding. Reload the extension from chrome://extensions, reopen the dashboard, and try again."
+            : error.message;
+          reject(new Error(message));
+        } else if (!response?.success) {
+          reject(new Error(response?.error || "The background service worker could not clear local data."));
+        } else {
+          resolve();
+        }
+      });
+    });
+  }
+
   const db = await openDatabase();
   await new Promise((resolve, reject) => {
     const tx = db.transaction(["activity", "requests"], "readwrite");

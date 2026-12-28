@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
 import { dayKey, getPreviousRangeStart, getRange } from "../dashboardUtils.js";
 import { filterActivityInRange, filterRequestsInRange } from "../utils/activityRanges.js";
@@ -9,20 +9,28 @@ export default function useDashboardData({ period, customStart, customEnd, query
   const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const refreshRequestId = useRef(0);
+  const mounted = useRef(false);
+  const clearing = useRef(false);
 
   const refresh = useCallback(async () => {
+    if (!mounted.current || clearing.current) return false;
+    const requestId = ++refreshRequestId.current;
     setLoading(true);
     try {
       const [activityRecords, requestRecords, currentSettings] = await Promise.all([
         getAllRecords("activity"), getAllRecords("requests"), getSettings()
       ]);
+      if (requestId !== refreshRequestId.current) return false;
       setActivity(activityRecords);
       setRequests(requestRecords);
       setSettings(currentSettings);
+      return true;
     } catch (error) {
-      setMessage(`Could not load local data: ${error.message}`);
+      if (requestId === refreshRequestId.current) setMessage(`Could not load local data: ${error.message}`);
+      return false;
     } finally {
-      setLoading(false);
+      if (requestId === refreshRequestId.current) setLoading(false);
     }
   }, []);
 
@@ -95,15 +103,32 @@ export default function useDashboardData({ period, customStart, customEnd, query
 
   async function clearData() {
     if (!window.confirm("Delete all BrowseLedger activity and request records stored in this browser?")) return;
-    await clearAllRecords();
-    await refresh();
-    setMessage("Local BrowseLedger data cleared.");
+    if (clearing.current) return;
+    clearing.current = true;
+    refreshRequestId.current += 1;
+    setLoading(true);
+    try {
+      await clearAllRecords();
+      clearing.current = false;
+      if (!mounted.current) return;
+      if (await refresh()) setMessage("Local BrowseLedger data cleared.");
+    } catch (error) {
+      clearing.current = false;
+      if (!mounted.current) return;
+      setLoading(false);
+      setMessage(`Could not clear local data: ${error.message}`);
+    }
   }
 
   useEffect(() => {
+    mounted.current = true;
     refresh();
     const timer = setInterval(refresh, 30000);
-    return () => clearInterval(timer);
+    return () => {
+      mounted.current = false;
+      refreshRequestId.current += 1;
+      clearInterval(timer);
+    };
   }, [refresh]);
   useEffect(() => {
     if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
