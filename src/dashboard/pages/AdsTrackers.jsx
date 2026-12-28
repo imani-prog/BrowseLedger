@@ -9,6 +9,7 @@ export default function AdsTrackers() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [braveDetected, setBraveDetected] = useState(false);
+  const [managementGranted, setManagementGranted] = useState(false);
 
   useEffect(() => {
     async function detectBrave() {
@@ -21,6 +22,12 @@ export default function AdsTrackers() {
     }
     detectBrave();
   }, []);
+  useEffect(() => {
+    if (typeof chrome === "undefined" || !chrome.permissions) return;
+    chrome.permissions.contains({ permissions: ["management"] })
+      .then(setManagementGranted)
+      .catch((permissionError) => console.warn("Could not check blocker-list permission:", permissionError));
+  }, []);
 
   async function checkInstalledBlockers() {
     setChecking(true);
@@ -30,14 +37,23 @@ export default function AdsTrackers() {
       if (typeof chrome === "undefined" || !chrome.permissions || !chrome.management) {
         throw new Error("Installed-extension detection is only available in the installed Chromium extension.");
       }
-      const granted = await chrome.permissions.request({ permissions: ["management"] });
-      if (!granted) {
-        setResult({ status: "permission-denied", blockers: [], braveDetected: false });
-        return;
+      if (!managementGranted) {
+        const granted = await chrome.permissions.request({ permissions: ["management"] });
+        if (!granted) {
+          setResult({ status: "permission-denied", blockers: [] });
+          return;
+        }
+        setManagementGranted(true);
       }
       if (typeof chrome.management.getAll !== "function") {
-        await chrome.permissions.remove({ permissions: ["management"] });
-        setResult({ status: "unsupported", blockers: [] });
+        setResult({
+          status: managementGranted ? "unsupported" : "reload-required",
+          blockers: []
+        });
+        if (managementGranted) {
+          await chrome.permissions.remove({ permissions: ["management"] });
+          setManagementGranted(false);
+        }
         return;
       }
 
@@ -74,6 +90,10 @@ export default function AdsTrackers() {
           Permission was not granted, so BrowseLedger could not check installed extensions. You can still browse blockers in the <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Chrome Web Store</a>.
         </div>}
 
+        {result?.status === "reload-required" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+          Permission granted. Reload this BrowseLedger tab, then click <strong>Check installed blockers</strong> again to activate the installed-extension API.
+        </div>}
+
         {result?.status === "unsupported" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
           This browser does not expose its installed-extension list to BrowseLedger, so other blockers cannot be checked here. {braveDetected && "Brave Shields is built in, but its blocked-item totals are not available to extensions."} <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Browse ad blockers in the Chrome Web Store</a>.
         </div>}
@@ -92,5 +112,5 @@ export default function AdsTrackers() {
         </div>}
       </div>
     </div>
-  </section>;
+  </section>
 }

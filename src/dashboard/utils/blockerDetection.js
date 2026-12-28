@@ -1,6 +1,7 @@
 const KNOWN_BLOCKER_IDS = new Map([
   ["ddkjiahejlhfcafbddmgiahcphecmpfh", "uBlock Origin Lite"],
-  ["cfhdojbkjhnklbpkdaibdccddilifddb", "Adblock Plus"]
+  ["cfhdojbkjhnklbpkdaibdccddilifddb", "Adblock Plus"],
+  ["gighmmpiobklfepjocnamgkkbiglidom", "AdBlock"]
 ]);
 
 const BLOCKER_NAME_PATTERN = /ad[\s_-]*block|ublock|adguard|ghostery|privacy badger|disconnect/i;
