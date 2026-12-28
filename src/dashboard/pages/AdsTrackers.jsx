@@ -35,6 +35,11 @@ export default function AdsTrackers() {
         setResult({ status: "permission-denied", blockers: [], braveDetected: false });
         return;
       }
+      if (typeof chrome.management.getAll !== "function") {
+        await chrome.permissions.remove({ permissions: ["management"] });
+        setResult({ status: "unsupported", blockers: [] });
+        return;
+      }
 
       const extensions = await chrome.management.getAll();
       setResult({ status: "checked", blockers: findInstalledBlockers(extensions) });
@@ -46,7 +51,7 @@ export default function AdsTrackers() {
     }
   }
 
-  return <section className="rounded-[10px] border border-slate-700 bg-slate-900 p-5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+  return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="flex items-start gap-3">
       <ShieldAlert className="mt-0.5 shrink-0 text-amber-400" size={22} />
       <div className="min-w-0">
@@ -67,6 +72,10 @@ export default function AdsTrackers() {
 
         {result?.status === "permission-denied" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
           Permission was not granted, so BrowseLedger could not check installed extensions. You can still browse blockers in the <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Chrome Web Store</a>.
+        </div>}
+
+        {result?.status === "unsupported" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+          This browser does not expose its installed-extension list to BrowseLedger, so other blockers cannot be checked here. {braveDetected && "Brave Shields is built in, but its blocked-item totals are not available to extensions."} <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Browse ad blockers in the Chrome Web Store</a>.
         </div>}
 
         {result?.status === "checked" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
