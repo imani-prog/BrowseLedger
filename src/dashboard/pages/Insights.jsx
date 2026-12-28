@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { Download } from "lucide-react";
 import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
-import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -67,11 +66,6 @@ function formatSegmentDuration(seconds) {
   return formatDuration(seconds);
 }
 
-function formatSiteChange(seconds) {
-  if (!seconds) return "—";
-  return `${seconds > 0 ? "+" : "−"}${formatSegmentDuration(Math.abs(seconds))}`;
-}
-
 export default function Insights({
   exportCsv,
   exportJson,
@@ -96,23 +90,6 @@ export default function Insights({
   );
   const averageActiveDaySeconds = current.totalSeconds / (activeDays || 1);
   const busiestWeekday = current.weekdays.reduce((best, item) => item.segments > best.segments ? item : best, current.weekdays[0]);
-  const siteMovers = [...new Set([...current.sitesByDomain.keys(), ...previous.sitesByDomain.keys()])]
-    .map((domain) => {
-      const currentSite = current.sitesByDomain.get(domain);
-      const previousSite = previous.sitesByDomain.get(domain);
-      const currentSeconds = currentSite?.seconds || 0;
-      const previousSeconds = previousSite?.seconds || 0;
-      return {
-        domain,
-        url: currentSite?.url || previousSite?.url,
-        currentSeconds,
-        previousSeconds,
-        change: currentSeconds - previousSeconds
-      };
-    })
-    .filter((site) => site.change !== 0)
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    .slice(0, 8);
 
   const periodDays = Math.max(totalDays, 1);
   const newSites = current.sites.filter((site) => !previous.sitesByDomain.has(site.domain));
@@ -134,23 +111,23 @@ export default function Insights({
       </div>
       <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. It is not necessarily a separate website visit.</p>
       {comparisonState.available ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
-        <div className="rounded-lg border border-slate-700  bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked time</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
         </div>
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked intervals</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("tracked interval count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} intervals`)}</p>
         </div>
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Average interval length</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average tracked interval length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
         </div>
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Website changes</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} website{newSites.length === 1 ? "" : "s"} had tracked time only in the selected period; {inactiveSites.length} had tracked time only in the previous period.</p>
         </div>
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]: group-data-[theme=light]:bg-white">
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Activity regularity</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">Active on {activeDays} of {periodDays} days; the previous period had activity on {previous.daily.length} days.</p>
         </div>
