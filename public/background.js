@@ -1,6 +1,8 @@
 // BrowseLedger MV3 service worker.
 // Tracking is approximate: elapsed time is attributed to the active tab while
 // the browser window is focused and Chrome reports recent user activity.
+import { shouldTrackDomain } from "./trackingPolicy.js";
+
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
 const ACTIVITY_STORE = "activity";
@@ -166,7 +168,7 @@ async function startSession(tabId) {
     return;
   }
   const domain = getDomain(tab.url || "");
-  if (!domain || (settings.excludedDomains || []).includes(domain)) {
+  if (!shouldTrackDomain(settings, domain)) {
     await setSession(null);
     return;
   }
@@ -251,6 +253,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     await deleteExpiredRecords();
     const session = await getSession();
     if (!session) return;
+    const settings = await getSettings();
+    if (!shouldTrackDomain(settings, session.domain)) {
+      await stopCurrentSession();
+      return;
+    }
     if (await getUserActivityState() !== "active") {
       await stopCurrentSession();
       return;
@@ -275,6 +282,26 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  const settingChange = changes[SETTINGS_KEY];
+  if (areaName !== "local" || !settingChange) return;
+  const previousSettings = settingChange.oldValue || {};
+  const nextSettings = settingChange.newValue || {};
+  const trackingChanged = previousSettings.trackingEnabled !== nextSettings.trackingEnabled;
+  const excludedDomainsChanged = JSON.stringify(previousSettings.excludedDomains || [])
+    !== JSON.stringify(nextSettings.excludedDomains || []);
+  if (!trackingChanged && !excludedDomainsChanged) return;
+
+  queueSessionOperation(async () => {
+    const settings = await getSettings();
+    if (!settings.trackingEnabled) {
+      await stopCurrentSession();
+      return;
+    }
+    await refreshActiveTab();
+  });
+});
+
 chrome.webRequest.onBeforeRequest.addListener((details) => {
   requestStartTimes.set(details.requestId, details.timeStamp || Date.now());
 }, { urls: ["http://*/*", "https://*/*"] });
@@ -291,7 +318,7 @@ chrome.webRequest.onCompleted.addListener((details) => {
   requestStartTimes.delete(details.requestId);
   const completedAt = details.timeStamp || Date.now();
   getSettings().then((settings) => {
-    if (!settings.trackingEnabled || (settings.excludedDomains || []).includes(domain)) return;
+    if (!shouldTrackDomain(settings, domain)) return;
     const contentLength = details.responseHeaders?.find((header) => header.name?.toLowerCase() === "content-length")?.value;
     const parsedBytes = Number.parseInt(contentLength || "", 10);
     const bytes = Number.isSafeInteger(parsedBytes) && parsedBytes > 0 ? parsedBytes : 0;
