@@ -97,7 +97,7 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
     <section className="mb-3.75 grid grid-cols-[1.4fr_1fr] gap-3.5 max-[760px]:grid-cols-1">
       <div className="min-w-0 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 pb-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
         <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Response data over time</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Daily response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Wifi size={14} /> Selected range</span></div>
-        {dailyTraffic.length ? <div className="mt-3.5 h-64">
+        {totalRequests && dailyTraffic.length ? <div className="mt-3.5 h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={dailyTraffic} margin={{ top: 8, right: 4, left: 8, bottom: 0 }}>
               <defs><linearGradient id="networkBytesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-indigo-500)" stopOpacity={0.25} /><stop offset="95%" stopColor="var(--color-indigo-500)" stopOpacity={0.02} /></linearGradient></defs>

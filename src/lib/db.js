@@ -37,6 +37,33 @@ function getActivityEndedAt(record) {
     : startedAt;
 }
 
+function getLocalDayStart(timestamp) {
+  const date = new Date(timestamp);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+export function buildDailyTraffic(dailyTotals, rangeStart, rangeEnd) {
+  const daily = new Map(dailyTotals);
+  if (isValidRange(rangeStart, rangeEnd)) {
+    const firstDay = getLocalDayStart(rangeStart);
+    const lastDay = getLocalDayStart(rangeEnd - 1);
+    let cursor = firstDay;
+    while (cursor <= lastDay) {
+      if (!daily.has(cursor)) daily.set(cursor, 0);
+      const date = new Date(cursor);
+      const nextDay = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+      if (!Number.isFinite(nextDay) || nextDay <= cursor) break;
+      cursor = nextDay;
+    }
+  }
+  return [...daily.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([dayStart, bytes]) => ({
+      date: new Date(dayStart).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      bytes
+    }));
+}
+
 function getRequestDomain(url) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -143,8 +170,7 @@ function accumulateRequestSummary(accumulator, record) {
   if (statusCode >= 400 && statusCode < 500) accumulator.clientErrorRequests += 1;
   if (statusCode >= 500 && statusCode < 600) accumulator.serverErrorRequests += 1;
 
-  const date = new Date(startedAt);
-  const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const dayStart = getLocalDayStart(startedAt);
   accumulator.daily.set(dayStart, (accumulator.daily.get(dayStart) || 0) + bytes);
 
   const domain = getRequestDomain(record.url);
@@ -166,13 +192,8 @@ function accumulateRequestSummary(accumulator, record) {
   accumulator.resourceTypes.set(resourceType, type);
 }
 
-function finalizeRequestSummary(accumulator) {
-  const dailyTraffic = [...accumulator.daily.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([dayStart, bytes]) => ({
-      date: new Date(dayStart).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      bytes
-    }));
+function finalizeRequestSummary(accumulator, rangeStart, rangeEnd) {
+  const dailyTraffic = buildDailyTraffic(accumulator.daily, rangeStart, rangeEnd);
   const websites = [...accumulator.websites.values()]
     .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
   const resourceTypes = [...accumulator.resourceTypes.values()]
@@ -202,7 +223,7 @@ export async function getRequestsSummary(rangeStart, rangeEnd) {
   await scanIndex(REQUEST_STORE, "startedAt", keyRange, "next", (record) => {
     accumulateRequestSummary(accumulator, record);
   });
-  return finalizeRequestSummary(accumulator);
+  return finalizeRequestSummary(accumulator, rangeStart, rangeEnd);
 }
 
 function getRequestComparator(sort) {
