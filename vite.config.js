@@ -9,7 +9,13 @@ export default defineConfig({
     rollupOptions: {
       input: {
         dashboard: "index.html",
-        popup: "popup.html"
+        popup: "popup.html",
+        background: "src/background/background.js"
+      },
+      output: {
+        entryFileNames: (chunkInfo) => chunkInfo.name === "background" ? "background.js" : "assets/[name]-[hash].js",
+        chunkFileNames: "assets/[name]-[hash].js",
+        assetFileNames: "assets/[name]-[hash][extname]"
       }
     }
   }

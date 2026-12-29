@@ -88,7 +88,7 @@ test("request summary attributes first-party, third-party, page, and legacy requ
   assert.equal(page.thirdPartyRequests, 1);
   assert.equal(page.thirdPartyBytes, 100);
   assert.equal(page.thirdPartyDomains.length, 1);
-  assert.equal(page.thirdPartyDomains[0].domain, "cdn.example.net");
+  assert.equal(page.thirdPartyDomains[0].domain, "example.net");
   assert.equal(page.thirdPartyDomains[0].bytes, 100);
   assert.equal(page.resourceTypes[0].resourceType, "script");
   assert.equal(page.resourceTypes[0].bytes, 150);
@@ -98,5 +98,5 @@ test("request summary attributes first-party, third-party, page, and legacy requ
   assert.equal(breakdown.requests, 3);
   assert.equal(breakdown.domains.length, 2);
   assert.equal(breakdown.thirdPartyDomainCount, 1);
-  assert.equal(breakdown.thirdPartyDomains[0].domain, "cdn.example.net");
+  assert.equal(breakdown.thirdPartyDomains[0].domain, "example.net");
 });

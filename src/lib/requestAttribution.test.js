@@ -56,6 +56,23 @@ test("main-frame, initiator, tabUrl, pageUrl, and legacy page fallbacks", () => 
   }), "other.example");
 });
 
+test("subdomains of the same site count as one request site and one page site", () => {
+  const record = {
+    url: "https://docs.google.com/static/app.js",
+    documentUrl: "https://mail.google.com/mail/u/0"
+  };
+  assert.equal(getRequestPageDomain(record), "google.com");
+  assert.equal(getRequestParty(record), "first-party");
+  assert.equal(getRequestParty({
+    url: "https://fonts.gstatic.com/font.woff2",
+    documentUrl: "https://mail.google.com/mail/u/0"
+  }), "third-party");
+  assert.equal(getRequestParty({
+    url: "https://alice.github.io/app.js",
+    documentUrl: "https://bob.github.io/"
+  }), "third-party");
+});
+
 test("subresources in frame zero do not use their own URL as their page", () => {
   const record = {
     url: "https://cdn.example.net/image.png",
@@ -88,11 +105,12 @@ test("request filters match normalized domains and party", () => {
   assert.equal(normalizeRequestDomain("https://www.example.com/path"), "example.com");
   assert.equal(normalizeRequestDomain("example.com"), "example.com");
   assert.equal(normalizeRequestDomain("*.example.com"), "example.com");
+  assert.equal(normalizeRequestDomain("https://mail.google.com/mail"), "google.com");
 
   assert.equal(matchesRequestFilters(record, {
     party: "third-party",
     pageDomain: "example.com",
-    requestDomain: "cdn.example.net",
+    requestDomain: "example.net",
     tabId: 12
   }), true);
   assert.equal(matchesRequestFilters(record, { party: "first-party" }), false);

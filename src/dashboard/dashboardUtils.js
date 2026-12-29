@@ -79,7 +79,7 @@ export function getPreviousRangeStart(rangeStart, rangeEnd) {
 export function pageTitle(page) {
   return {
     overview: "Overview",
-    websites: "Websites & activity",
+    websites: "Sites & activity",
     time: "Time analytics",
     network: "Network usage",
     ads: "Ads & trackers",

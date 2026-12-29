@@ -19,10 +19,10 @@ export default function Websites({
 
   return <>
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
-      <StatCard icon={MousePointerClick} label="Most tracked website" value={topSiteValue} note={topSite ? `${topSite.sessions.toLocaleString()} sessions · ${topSite.intervals.toLocaleString()} tracked intervals` : "No matching website"} />
-      <StatCard icon={Globe2} label="Websites with multiple sessions" value={returningSites.toLocaleString()} note="More than one merged active-tab session" />
-      <StatCard icon={Activity} label="Websites with one session" value={singleSessionSites.toLocaleString()} note="One merged active-tab session" />
-      <StatCard icon={BarChart3} label="Average sessions per website" value={averageSessions} note="For matching websites" />
+      <StatCard icon={MousePointerClick} label="Most tracked site" value={topSiteValue} note={topSite ? `${topSite.sessions.toLocaleString()} sessions · ${topSite.intervals.toLocaleString()} tracked intervals` : "No matching site"} />
+      <StatCard icon={Globe2} label="Sites with multiple sessions" value={returningSites.toLocaleString()} note="Sites with more than one merged active-tab session" />
+      <StatCard icon={Activity} label="Sites with one session" value={singleSessionSites.toLocaleString()} note="Sites with one merged active-tab session" />
+      <StatCard icon={BarChart3} label="Average sessions per site" value={averageSessions} note="For matching sites" />
     </section>
     <WebsitesPanel {...{ visibleDomains, query, setQuery, sort, setSort, loading, exportCsv }} />
     <BrowsingActivity {...{ activitySessions, rangeStart, rangeEnd }} />

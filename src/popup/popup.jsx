@@ -4,6 +4,7 @@ import { Activity, Clock3, Download, ExternalLink, Globe2, Moon, Pause, Play, Re
 import { getActivityRecordsInRange, getRequestsSummary, getSettings, saveSettings } from "../lib/db.js";
 import { filterActivityInRange } from "../dashboard/utils/activityRanges.js";
 import { buildActivitySessions } from "../dashboard/utils/activitySessions.js";
+import { getActivitySiteDomain } from "../lib/siteDomains.js";
 import brandLogo from "../Assets/browseledger-logo.png";
 import "../index.css";
 
@@ -78,7 +79,11 @@ function Popup() {
   const tomorrowStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime();
   const todayActivity = useMemo(
     () => filterActivityInRange(activityRecords, todayStart, tomorrowStart)
-      .map((item) => ({ ...item, todaySeconds: item.durationSeconds }))
+      .map((item) => ({
+        ...item,
+        domain: getActivitySiteDomain(item),
+        todaySeconds: item.durationSeconds
+      }))
       .filter((item) => item.todaySeconds > 0),
     [activityRecords, todayStart, tomorrowStart]
   );
@@ -123,12 +128,12 @@ function Popup() {
     <div className="flex items-center gap-1.75 rounded-[7px] bg-slate-800 px-2.75 py-2 text-xs text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><span className={`size-1.75 rounded-full ring-[3px] ${settings.trackingEnabled ? "bg-emerald-400 ring-emerald-400/10" : "bg-amber-400 ring-amber-400/10"}`} />{settings.trackingEnabled ? "Tracking is on" : "Tracking is paused"}</div>
     <div className="my-3 grid grid-cols-2 gap-2.5">
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Clock3 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Active time</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : durationLabel}</strong></div>
-      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Globe2 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Unique websites</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : uniqueSites.toLocaleString()}</strong></div>
+      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Globe2 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Unique sites</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : uniqueSites.toLocaleString()}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Activity size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Sessions</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todaySessions.length.toLocaleString()}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Download size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Network requests</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayRequestCount.toLocaleString()}</strong></div>
     </div>
     <div className="mb-3 grid grid-cols-2 gap-2.5">
-      <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Top website by tracked time</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800" title={topSite?.domain || ""}>{loading ? "…" : topSite?.domain || "No activity yet"}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">{loading ? "Loading summary…" : topSite ? `${formatDuration(topSite.seconds)} today` : "No tracked website today"}</small></div>
+      <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Top site by tracked time</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800" title={topSite?.domain || ""}>{loading ? "…" : topSite?.domain || "No activity yet"}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">{loading ? "Loading summary…" : topSite ? `${formatDuration(topSite.seconds)} today` : "No tracked site today"}</small></div>
       <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Observed response bytes</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : bytesLabel}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Partial network estimate</small></div>
     </div>
     {error && <div className="mb-2.5 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-[10px] text-red-200" role="alert">{error}</div>}
@@ -138,7 +143,7 @@ function Popup() {
       {settings.theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
       {settings.theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
-    <p className="mt-2.5 mb-0 text-center text-[10px] leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Sessions merge contiguous saved intervals for the same tab and website; a continuous hour is one session. Network bytes are partial estimates.</p>
+    <p className="mt-2.5 mb-0 text-center text-[10px] leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Sites group subdomains together (mail.google.com and docs.google.com count as one site, google.com). Sessions merge contiguous saved intervals for the same tab and site; a continuous hour is one session. Network bytes are partial estimates.</p>
   </div>;
 }
 

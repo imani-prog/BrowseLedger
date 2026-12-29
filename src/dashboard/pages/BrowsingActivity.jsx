@@ -38,13 +38,13 @@ export default function BrowsingActivity({ activitySessions, rangeStart, rangeEn
 
   return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
-      <div><h2 className="m-0 text-base font-bold">Browsing activity</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Active-tab sessions merged from contiguous tracked intervals for the same tab and website</p></div>
+      <div><h2 className="m-0 text-base font-bold">Browsing activity</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Active-tab sessions merged from contiguous tracked intervals for the same tab and site</p></div>
       <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">{matchingActivity.length.toLocaleString()} sessions</span>
     </div>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
       <label className="flex w-72 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">
         <Search size={16} />
-        <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search browsing activity" placeholder="Search pages or websites…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+        <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search browsing activity" placeholder="Search pages or sites…" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Sort
@@ -61,7 +61,7 @@ export default function BrowsingActivity({ activitySessions, rangeStart, rangeEn
     </div>
     <div className="mt-3.5 max-h-96 overflow-auto">
       <table className="w-full min-w-190 table-fixed border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-        <thead><tr>{[["PAGE", "w-[32%]"], ["WEBSITE", "w-[24%]"], ["STARTED", "w-[20%]"], ["INTERVALS", "w-[12%]"], ["DURATION", "w-[12%]"]].map(([heading, width]) => <th key={heading} className={`${width} sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500`}>{heading}</th>)}</tr></thead>
+        <thead><tr>{[["PAGE", "w-[32%]"], ["SITE", "w-[24%]"], ["STARTED", "w-[20%]"], ["INTERVALS", "w-[12%]"], ["DURATION", "w-[12%]"]].map(([heading, width]) => <th key={heading} className={`${width} sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500`}>{heading}</th>)}</tr></thead>
         <tbody>{visibleActivity.map((item, index) =>
           <tr key={item.id || `${item.startedAt}-${item.domain}-${index}`}>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="truncate font-medium" title={item.title || domainTitle(item.domain)}>{item.title || domainTitle(item.domain)}</div></td>

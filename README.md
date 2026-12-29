@@ -9,17 +9,18 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Active-tab time tracking while the browser window is focused, paused after 60 seconds without system input or immediately when the screen is locked. Long gaps beyond two flush intervals plus a 30-second tolerance are discarded rather than counted as browsing time.
 - The service worker enforces pause and excluded-domain settings; changing either stops the current interval promptly, and resuming rechecks the active tab.
 - Local IndexedDB storage for tracked time intervals and observed network requests. Clear local data runs through the background worker's serialized operation queue so active sessions and pre-clear pending requests cannot repopulate it.
-- Popup summary of today's active time, unique websites, merged sessions, top website, network requests and estimated response bytes, with manual and periodic refresh.
-- Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
+- Popup summary of today's active time, unique sites, merged sessions, top site, network requests and estimated response bytes, with manual and periodic refresh.
+- Dashboard pages for Overview, Sites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
 - Shared date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
 - A fixed dashboard header and date-filter toolbar; page statistics and content scroll beneath them. Long tables scroll independently with sticky column headings, and long lists have pagination.
-- A Websites & activity page with searchable, sortable domain and session tables, browser-provided website favicons and configurable pagination. Sessions merge contiguous tracked intervals for the same tab and website when the gap is 30 seconds or less; saved intervals remain visible as a separate measure.
-- An Overview top-10 websites table showing estimated active-tab time, sessions, average session length and share of tracked time.
+- Site grouping uses registrable domains (eTLD+1) via the `tldts` public suffix list, so subdomains such as `mail.google.com` and `docs.google.com` count as one `google.com` site. Private suffixes are included, keeping hosted sites such as separate `github.io` subdomains distinct. IP addresses, localhost and unknown internal suffixes fall back to their hostname. In the UI these grouped entries are labeled simply as sites.
+- A Sites & activity page with searchable, sortable site and session tables, browser-provided site favicons and configurable pagination. Sessions merge contiguous tracked intervals for the same tab and site when the gap is 30 seconds or less; saved intervals remain visible as a separate measure.
+- An Overview top-10 sites table showing estimated active-tab time, sessions, average session length and share of tracked time.
 - Browsing-time and active-hour charts.
-- Network breakdowns by date, page, request domain, resource type and recent request, using partial response `Content-Length` estimates. Requests recorded with page context show first-party versus third-party attribution, and each page can be expanded to see the request domains and resource types it loaded.
+- Network breakdowns by date, page site, request site, resource type and recent request, using partial response `Content-Length` estimates. Requests recorded with page site context show first-party versus third-party attribution using registrable sites, and each page site can be expanded to see the request sites and resource types it loaded.
 - An Ads & trackers page that can check for common installed blockers after explicit permission, offers a Chrome Web Store link when none are recognized, and explains that blocker totals are not exposed to extensions.
-- Insights combines period comparisons, plain-language activity summaries and the largest website time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current website changes against zero.
-- Website CSV, network CSV and JSON report exports, plus pause/resume tracking, configurable data retention and clear-local-data controls.
+- Insights combines period comparisons, plain-language activity summaries and the largest site time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current site changes against zero.
+- Site CSV, network CSV and JSON report exports, plus pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
@@ -41,7 +42,7 @@ npm install
 npm run build
 ```
 
-Vite outputs the extension into `dist/`. The `public/manifest.json` and `public/background.js` files are copied into that directory.
+Vite outputs the extension into `dist/`. The background service worker is bundled from `src/background/background.js` into `dist/background.js`, and static files from `public/` such as `manifest.json` and the icons are copied into that directory.
 
 ## Load the extension in Chrome or Brave
 
@@ -66,17 +67,18 @@ The Vite development server previews the React dashboard and popup pages. The pr
 
 IndexedDB database: `browseledger`
 
-- `activity`: one record per measured stretch of active-tab time, usually about a minute or less, including the tab and window IDs where available. These saved intervals are not necessarily separate website visits. Dashboard sessions are derived by merging contiguous intervals for the same tab and website when the gap between them is 30 seconds or less.
-- `requests`: observed completed HTTP(S) requests and available response metadata, including the request's `tabId`, `frameId`, `parentFrameId`, `initiator`, `documentUrl` and a tab-root `tabUrl` fallback when the browser exposes them. Requests are linked to a page's domain through the document URL, tab URL fallback or initiator; the request domain and page domain determine first-party versus third-party attribution. Legacy records without these fields remain visible and are grouped as unattributed. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
+- `activity`: one record per measured stretch of active-tab time, usually about a minute or less, including the tab and window IDs where available. The saved `domain` field is the registrable domain. These saved intervals are not necessarily separate site visits. Dashboard sessions are derived by merging contiguous intervals for the same tab and site when the gap between them is 30 seconds or less; legacy records saved with a subdomain hostname are re-grouped to their registrable site on read.
+- `requests`: observed completed HTTP(S) requests and available response metadata, including the request's `tabId`, `frameId`, `parentFrameId`, `initiator`, `documentUrl` and a tab-root `tabUrl` fallback when the browser exposes them. Requests are linked to a page site through the document URL, tab URL fallback or initiator; the request site and page site use the same registrable-site grouping to determine first-party versus third-party attribution. Legacy records without these fields remain visible and are grouped as unattributed. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
 ## Measurement limitations — read before relying on the numbers
 
-- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events. Merged sessions are a heuristic based on those saved intervals and a 30-second gap threshold; older records without a saved tab ID are grouped by website.
+- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events. Merged sessions are a heuristic based on those saved intervals and a 30-second gap threshold; older records without a saved tab ID are grouped by site.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
-- **Network page attribution is best-effort.** BrowseLedger uses the request's document URL, a tab-root URL fallback or the initiating origin (which may be only an origin rather than a full page URL) to associate requests with the page that loaded them. Subresource requests from some cached, service-worker, browser-initiated, cross-origin frame or legacy records may have no usable page context and appear as unattributed. First-party versus third-party status compares the request hostname with the attributed page hostname after normalizing a leading `www.`, so redirects, CNAMEs, content-delivery subdomains and embedded frames can differ from a site's visible branding.
+- **Site grouping is based on the Public Suffix List.** Sites are registrable domains (eTLD+1) supplied by `tldts`, including private suffixes. This means subdomains of one registrable site are combined (for example `mail.google.com` and `docs.google.com` become `google.com`), while separate hosted subdomains such as `alice.github.io` and `bob.github.io` stay distinct. The list can lag new suffixes or differ from an organization's own definition of a site; IP addresses, localhost and unknown internal suffixes fall back to the raw hostname. Legacy records saved with a subdomain are grouped to the same registrable site in dashboard views.
+- **Network page attribution is best-effort.** BrowseLedger uses the request's document URL, a tab-root URL fallback or the initiating origin (which may be only an origin rather than a full page URL) to associate requests with the page that loaded them. Subresource requests from some cached, service-worker, browser-initiated, cross-origin frame or legacy records may have no usable page context and appear as unattributed. First-party versus third-party status compares the request site with the attributed page site, so cross-site redirects, CNAMEs, third-party CDNs and embedded frames can differ from a site's visible branding.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Each tab shows whether its reading is unavailable, access was blocked, the check timed out or the check failed, so unsupported pages are distinguishable from measurement problems. Non-web browser pages are skipped. Samples are only taken while Browser Resources is open and are not stored.
 - **Blocked-ad reports are not available through standard extension APIs.** Chrome and Brave do not let ordinary extensions read other blockers' private per-request histories or Brave Shields' aggregate totals. A generic `ERR_BLOCKED_BY_CLIENT` failure does not identify the blocker or prove that the request was an ad, so BrowseLedger does not count it as an ad block or block requests itself. The Ads & trackers page can identify common extension names after the user grants optional access to the installed-extension list, but this does not expose block counts. Use the browser or installed blocker to view its own reports.
 - **All visited pages are not yet a full history mirror.** The initial version records tracked active-tab intervals and associated URLs, not every redirect, background navigation or historical browser visit.
@@ -84,7 +86,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Website favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-domain exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Site favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-site exclusions are not currently configurable in the UI.
 
 ## Project structure
 
@@ -95,9 +97,6 @@ BrowseLedger/
 ├── .gitignore
 ├── README.md
 ├── public/
-│   ├── background.js
-│   ├── sessionTiming.js
-│   ├── trackingPolicy.js
 │   ├── icons/
 │   │   ├── icon16.png
 │   │   ├── icon32.png
@@ -108,6 +107,10 @@ BrowseLedger/
 │   ├── Assets/
 │   │   ├── Blue Analytics  Logo.png
 │   │   └── browseledger-logo.png
+│   ├── background/
+│   │   ├── background.js
+│   │   ├── sessionTiming.js
+│   │   └── trackingPolicy.js
 │   ├── dashboard/
 │   │   ├── dashboardUtils.js
 │   │   ├── dashboardUtils.test.js
@@ -149,7 +152,9 @@ BrowseLedger/
 │   │   ├── db.js
 │   │   ├── db.test.js
 │   │   ├── requestAttribution.js
-│   │   └── requestAttribution.test.js
+│   │   ├── requestAttribution.test.js
+│   │   ├── siteDomains.js
+│   │   └── siteDomains.test.js
 │   └── index.css
 ├── package.json
 ├── package-lock.json

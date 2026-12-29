@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
-import { hasAbnormalSessionGap } from "../../../public/sessionTiming.js";
+import { hasAbnormalSessionGap } from "../../background/sessionTiming.js";
 
 test("session gaps are bounded using the last successful flush time", (t) => {
   mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-29T00:00:00Z") });

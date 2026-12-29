@@ -4,6 +4,7 @@ import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
 import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
 import { splitActivityByLocalDay } from "../utils/activityRanges.js";
 import { buildActivitySessions } from "../utils/activitySessions.js";
+import { getActivitySiteDomain } from "../../lib/siteDomains.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -16,7 +17,7 @@ function summarizeActivity(records, rangeStart, rangeEnd) {
 
   records.forEach((record) => {
     const duration = Math.max(0, record.durationSeconds || 0);
-    const domain = record.domain || "Unknown site";
+    const domain = getActivitySiteDomain(record);
     const startDate = new Date(record.clippedStartedAt ?? record.startedAt);
     const site = sites.get(domain) || { domain, seconds: 0, segments: 0, url: record.url, activeDates: new Set() };
     site.seconds += duration;
@@ -35,7 +36,7 @@ function summarizeActivity(records, rangeStart, rangeEnd) {
     const day = daily.get(segment.dayKey) || { date: segment.dayKey, seconds: 0 };
     day.seconds += Math.max(0, segment.durationSeconds || 0);
     daily.set(segment.dayKey, day);
-    const site = sites.get(segment.domain || "Unknown site");
+    const site = sites.get(getActivitySiteDomain(segment));
     if (site) site.activeDates.add(segment.dayKey);
   });
 
@@ -105,7 +106,7 @@ export default function Insights({
     <section className="mb-3 flex items-center justify-between gap-4 rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white max-[760px]:items-start max-[760px]:flex-col">
       <div><h2 className="m-0 text-base font-bold">Exports</h2><p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Review exported page titles and URLs before sharing.</p></div>
       <div className="flex gap-2 max-[760px]:w-full max-[760px]:flex-col">
-        <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-xs font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={exportCsv}><Download size={14} /> Export website CSV</button>
+        <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-xs font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={exportCsv}><Download size={14} /> Export site CSV</button>
         <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent bg-indigo-500 px-2.5 py-1.75 text-xs font-[650] text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-400" onClick={() => exportJson(filteredActivity, period)}><Download size={14} /> Export JSON report</button>
       </div>
     </section>
@@ -115,7 +116,7 @@ export default function Insights({
         <h2 className="m-0 text-base font-bold">Period changes</h2>
         <p className="m-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Compared with the immediately preceding period of equal length</p>
       </div>
-      <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. Sessions merge contiguous intervals for the same tab and website when the gap is 30 seconds or less.</p>
+      <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. Sites group subdomains together (for example, mail.google.com and docs.google.com count as one site, google.com). Sessions merge contiguous intervals for the same tab and site when the gap is 30 seconds or less.</p>
       {comparisonState.available ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked time</strong>
@@ -138,8 +139,8 @@ export default function Insights({
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average tracked interval length", current.averageSegment, previous.averageSegment, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Website changes</strong>
-          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} website{newSites.length === 1 ? "" : "s"} had tracked time only in the selected period; {inactiveSites.length} had tracked time only in the previous period.</p>
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Site changes</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{newSites.length} site{newSites.length === 1 ? "" : "s"} had tracked time only in the selected period; {inactiveSites.length} had tracked time only in the previous period.</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Activity regularity</strong>
@@ -152,8 +153,8 @@ export default function Insights({
       <h2 className="m-0 text-base font-bold">Behavior patterns</h2>
       <div className="mt-3 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-          <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Website used on the most days</h3>
-          {mostFrequentSite ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">We recorded activity on {domainTitle(mostFrequentSite.domain)} on {mostFrequentSite.activeDays} of {periodDays} selected days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No website activity was recorded in this date range.</p>}
+          <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Site used on the most days</h3>
+          {mostFrequentSite ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">We recorded activity on {domainTitle(mostFrequentSite.domain)} on {mostFrequentSite.activeDays} of {periodDays} selected days.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No site activity was recorded in this date range.</p>}
         </div>
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
@@ -168,7 +169,7 @@ export default function Insights({
 
         <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <h3 className="m-0 text-[13px] font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Longest tracked interval</h3>
-          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown website"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No tracked intervals in this range.</p>}
+          {current.longestSegment ? <p className="mt-1.5 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{formatSegmentDuration(current.longestSegment.durationSeconds)} on {current.longestSegment.domain || "an unknown site"}; an activity estimate, not verified attention.</p> : <p className="mt-1.5 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">No tracked intervals in this range.</p>}
         </div>
       </div>
     </section>

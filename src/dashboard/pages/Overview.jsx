@@ -13,9 +13,9 @@ export default function Overview({
     : { grid: "var(--color-gray-200)", axis: "var(--color-gray-500)", tooltipBackground: "var(--color-white)", tooltipBorder: "var(--color-gray-300)", tooltipText: "var(--color-gray-800)", activeBar: "var(--color-indigo-500)" };
   return <>
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
-      <StatCard icon={Clock3} label="Time on websites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
-      <StatCard icon={Globe2} label="Unique websites" value={uniqueSites.toLocaleString()} note="Domains with recorded activity" />
-      <StatCard icon={MousePointerClick} label="Sessions" value={totalSessions.toLocaleString()} note={`Merged from ${totalVisits.toLocaleString()} tracked intervals by tab and website`} />
+      <StatCard icon={Clock3} label="Time on sites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
+      <StatCard icon={Globe2} label="Unique sites" value={uniqueSites.toLocaleString()} note="Sites with recorded activity" />
+      <StatCard icon={MousePointerClick} label="Sessions" value={totalSessions.toLocaleString()} note={`Merged from ${totalVisits.toLocaleString()} tracked intervals by tab and site`} />
       <StatCard icon={Download} label="Observed response bytes" value={formatBytes(requestBytes)} note="Partial network estimate" />
     </section>
     <section className="mb-3.75 grid grid-cols-[1.4fr_1fr] gap-3.5 max-[760px]:grid-cols-1">

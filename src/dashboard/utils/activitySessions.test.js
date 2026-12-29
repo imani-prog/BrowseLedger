@@ -47,7 +47,11 @@ test("sessions split by tab and by domain even when intervals are contiguous", (
   const sessions = buildActivitySessions([
     interval(start, 60, { tabId: 1 }),
     interval(start + 60_000, 60, { tabId: 2 }),
-    interval(start + 120_000, 60, { tabId: 1, domain: "other.example" })
+    interval(start + 120_000, 60, {
+      tabId: 1,
+      domain: "other.example",
+      url: "https://other.example/page"
+    })
   ]);
 
   assert.equal(sessions.length, 3);
@@ -56,6 +60,26 @@ test("sessions split by tab and by domain even when intervals are contiguous", (
     [2, "example.com"],
     [1, "other.example"]
   ]);
+});
+
+test("subdomains of the same eTLD+1 site merge into one session", () => {
+  const start = new Date(2026, 0, 1, 9, 0, 0).getTime();
+  const sessions = buildActivitySessions([
+    interval(start, 60, {
+      domain: "mail.google.com",
+      url: "https://mail.google.com/mail",
+      tabId: 3
+    }),
+    interval(start + 60_000, 60, {
+      domain: "docs.google.com",
+      url: "https://docs.google.com/document",
+      tabId: 3
+    })
+  ]);
+  assert.equal(sessions.length, 1);
+  assert.equal(sessions[0].domain, "google.com");
+  assert.equal(sessions[0].intervalCount, 2);
+  assert.equal(sessions[0].durationSeconds, 120);
 });
 
 test("legacy intervals without tab IDs merge by domain", () => {

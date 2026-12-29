@@ -14,14 +14,14 @@ function downloadFile(filename, content, type) {
 }
 
 export function downloadCsv(domains, period) {
-  const rows = [["domain", "time_seconds", "sessions", "tracked_intervals", "last_tracked_at"]];
+  const rows = [["site", "time_seconds", "sessions", "tracked_intervals", "last_tracked_at"]];
   domains.forEach((item) => rows.push([item.domain, item.seconds, item.sessions, item.intervals, new Date(item.lastTrackedAt).toISOString()]));
   downloadFile(`browseledger-${period}-sites.csv`, toCsv(rows), "text/csv;charset=utf-8");
 }
 
 export function downloadNetworkCsv(records, period) {
   const rows = [[
-    "completed_at", "page_domain", "page_url", "request_domain", "request_url",
+    "completed_at", "page_site", "page_url", "request_site", "request_url",
     "resource_type", "status_code", "bytes", "party", "tab_id", "frame_id",
     "initiator", "document_url", "tab_url"
   ]];

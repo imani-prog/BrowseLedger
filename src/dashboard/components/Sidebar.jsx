@@ -7,7 +7,7 @@ import brandLogo from "../../Assets/browseledger-logo.png";
 
 const pages = [
   ["overview", "Overview", Activity],
-  ["websites", "Websites & activity", Globe2],
+  ["websites", "Sites & activity", Globe2],
   ["time", "Time analytics", BarChart3],
   ["network", "Network usage", Wifi],
   ["ads", "Ads & trackers", ShieldAlert],

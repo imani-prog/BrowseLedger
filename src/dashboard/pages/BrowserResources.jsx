@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
+import { getSiteDomain } from "../../lib/siteDomains.js";
 import {
   getMeasurementFailure,
   TAB_MEASUREMENT_TIMEOUT_MESSAGE,
@@ -57,10 +58,11 @@ export default function BrowserResources() {
         return url ? [{ tab, url }] : [];
       });
       const tabResults = await Promise.all(webTabs.map(async ({ tab, url }) => {
+        const siteDomain = getSiteDomain(url.hostname) || url.hostname;
         const tabInfo = {
           id: tab.id,
-          title: tab.title || url.hostname,
-          domain: url.hostname,
+          title: tab.title || siteDomain,
+          domain: siteDomain,
           url: tab.url
         };
         try {
@@ -167,7 +169,7 @@ export default function BrowserResources() {
       <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
         <thead><tr>
           <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">TAB</th>
-          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">WEBSITE</th>
+          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">SITE</th>
           <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">HEAP READING</th>
         </tr></thead>
         <tbody>

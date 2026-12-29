@@ -183,12 +183,12 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
       <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
         <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">First-party requests</span><span className="rounded bg-emerald-950 px-1.5 py-0.75 text-[11px] font-semibold text-emerald-300 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-700">{percentOf(firstPartyRequests, totalRequests)}</span></div>
         <strong className="mt-1.5 block text-lg">{firstPartyRequests.toLocaleString()}</strong>
-        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(firstPartyBytes)} known data · requested from the page's own domain</p>
+        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(firstPartyBytes)} known data · requested from the page's own site</p>
       </div>
       <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
         <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">Third-party requests</span><span className="rounded bg-amber-950 px-1.5 py-0.75 text-[11px] font-semibold text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700">{percentOf(thirdPartyRequests, totalRequests)}</span></div>
         <strong className="mt-1.5 block text-lg">{thirdPartyRequests.toLocaleString()}</strong>
-        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(thirdPartyBytes)} known data · requested from another domain by a page</p>
+        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(thirdPartyBytes)} known data · requested from another site by a page</p>
       </div>
       <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
         <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">Unattributed requests</span><span className="rounded bg-slate-800 px-1.5 py-0.75 text-[11px] font-semibold text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">{percentOf(unknownPartyRequests, totalRequests)}</span></div>
@@ -231,12 +231,12 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
-        <div><h2 className="m-0 text-base font-bold">Requests by page</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Pages that loaded network resources, with first-party and third-party breakdowns</p></div>
-        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Globe2 size={14} /> {pageCount.toLocaleString()} pages with page context</span>
+        <div><h2 className="m-0 text-base font-bold">Requests by page site</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Page sites that loaded network resources, with first-party and third-party breakdowns</p></div>
+        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Globe2 size={14} /> {pageCount.toLocaleString()} page sites with context</span>
       </div>
       {topPages.length ? <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["PAGE", "REQUESTS", "KNOWN DATA", "FIRST-PARTY", "THIRD-PARTY", ""].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["PAGE SITE", "REQUESTS", "KNOWN DATA", "FIRST-PARTY", "THIRD-PARTY", ""].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{topPages.map((page) => {
             const selected = pageFilter === page.pageDomain;
             return <tr key={page.pageDomain} className={selected ? "bg-slate-800/60 group-data-[theme=light]:bg-indigo-50/60" : ""}>
@@ -253,11 +253,11 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
             </tr>;
           })}</tbody>
         </table>
-      </div> : <EmptyState text="Page attribution will appear after new requests include document or tab context." />}
+      </div> : <EmptyState text="Page site attribution will appear after new requests include document or tab context." />}
 
       {pageFilter !== "all" && <div className="mt-4 border-t border-slate-800 pt-4 group-data-[theme=light]:border-gray-200">
         <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div><h3 className="m-0 text-[15px] font-bold">Requests loaded by {pageFilter}</h3><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Request domains and resource types observed while this page was the document context</p></div>
+          <div><h3 className="m-0 text-[15px] font-bold">Requests loaded by {pageFilter}</h3><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Request sites and resource types observed while this page site was the document context</p></div>
           <button className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={() => setPageFilter("all")}><X size={13} /> Close drilldown</button>
         </div>
         {breakdownError && <p className="mt-3 mb-0 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-xs text-red-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-700" role="alert">{breakdownError}</p>}
@@ -271,17 +271,17 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
           </div>
           <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-[900px]:grid-cols-1">
             <div className="min-w-0 rounded-lg border border-slate-800 p-3 group-data-[theme=light]:border-gray-200">
-              <div className="flex items-center justify-between gap-2"><h4 className="m-0 text-[13px] font-bold">Third-party domains</h4><span className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{pageBreakdown.thirdPartyDomainCount} of {pageBreakdown.domainCount} domains</span></div>
+              <div className="flex items-center justify-between gap-2"><h4 className="m-0 text-[13px] font-bold">Third-party sites</h4><span className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{pageBreakdown.thirdPartyDomainCount} of {pageBreakdown.domainCount} sites</span></div>
               {pageBreakdown.thirdPartyDomains.length ? <div className="mt-2 max-h-64 overflow-auto">
                 <table className="w-full border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-                  <thead><tr>{["DOMAIN", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+                  <thead><tr>{["SITE", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
                   <tbody>{pageBreakdown.thirdPartyDomains.map((domain) => <tr key={domain.domain}>
                     <td className="border-b border-slate-800 px-2 py-2 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="flex items-center gap-2"><WebsiteFavicon domain={domain.domain} pageUrl={domain.url} /><span>{domain.domain}</span></div></td>
                     <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{domain.requests.toLocaleString()}</td>
                     <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{formatBytes(domain.bytes)}</td>
                   </tr>)}</tbody>
                 </table>
-              </div> : <EmptyState text="This page loaded only first-party requests in this range." />}
+              </div> : <EmptyState text="This page site loaded only first-party requests in this range." />}
             </div>
             <div className="min-w-0 rounded-lg border border-slate-800 p-3 group-data-[theme=light]:border-gray-200">
               <div className="flex items-center justify-between gap-2"><h4 className="m-0 text-[13px] font-bold">Resource types</h4><span className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{pageBreakdown.resourceTypes.length} types</span></div>
@@ -302,10 +302,10 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
     </section>
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top request domains by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 request domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteCount.toLocaleString()} websites</span></div>
+      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top request sites by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 request sites ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteCount.toLocaleString()} sites</span></div>
       {websiteTraffic.length ? <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["REQUEST DOMAIN", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["REQUEST SITE", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{websiteTraffic.slice(0, 10).map((item) => <tr key={item.domain}>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="flex items-center gap-2"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><span>{item.domain}</span></div></td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatBytes(item.bytes)}</td>
@@ -313,12 +313,12 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.knownSizeRequests.toLocaleString()}</td>
           </tr>)}</tbody>
         </table>
-      </div> : <EmptyState text="No websites were observed in this date range." />}
+      </div> : <EmptyState text="No request sites were observed in this date range." />}
     </section>
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
-        <div><h2 className="m-0 text-base font-bold">Recent requests</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Inspect observed HTTP(S) requests, their page context, and party attribution</p></div>
+        <div><h2 className="m-0 text-base font-bold">Recent requests</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Inspect observed HTTP(S) requests, their page site context, and first-party or third-party attribution</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <button className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-xs font-[650] text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" disabled={exporting || !totalRequests} onClick={exportNetworkCsv}><Download size={14} /> {exporting ? "Exporting…" : "Export network CSV"}</button>
           <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Database size={14} /> {matchingCount.toLocaleString()} requests</span>
@@ -329,7 +329,7 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
         <label className="flex w-72 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">
           <Search size={16} />
-          <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search network requests" placeholder="Search URL, page, type or status…" value={requestQuery} onChange={(event) => { setRequestQuery(event.target.value); setRequestPage(1); }} />
+          <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search network requests" placeholder="Search URL, site, type or status…" value={requestQuery} onChange={(event) => { setRequestQuery(event.target.value); setRequestPage(1); }} />
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Party
@@ -337,9 +337,9 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
               <option value="all">All requests</option><option value="first-party">First-party</option><option value="third-party">Third-party</option><option value="unknown">Unknown / legacy</option>
             </select>
           </label>
-          <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page
+          <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page site
             <select className="max-w-52 rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageFilter} onChange={(event) => { setPageFilter(event.target.value); setRequestPage(1); }}>
-              <option value="all">All pages</option>
+              <option value="all">All page sites</option>
               {pageOptions.map((domain) => <option key={domain} value={domain}>{domain}</option>)}
             </select>
           </label>
@@ -357,7 +357,7 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
       </div>
       <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full min-w-275 border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["REQUEST", "PAGE", "PARTY", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-slate-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["REQUEST SITE", "PAGE SITE", "PARTY", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-slate-500">{heading}</th>)}</tr></thead>
           <tbody>{visibleRequests.map((request, index) => {
             const attribution = describeRequestAttribution(request);
             const domain = attribution.requestDomain;
@@ -369,7 +369,7 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
               </td>
               <td className="max-w-0 border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">
                 <div className="min-w-0" title={pageTitle}>
-                  <div className="max-w-64 truncate font-medium">{attribution.pageDomain || "Unknown page"}</div>
+                  <div className="max-w-64 truncate font-medium">{attribution.pageDomain || "Unknown page site"}</div>
                   <div className="max-w-64 truncate text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{attribution.pageUrl ? getRequestPath(attribution.pageUrl) : "Legacy or unattributed request"}</div>
                 </div>
               </td>
@@ -392,7 +392,7 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
         </div>
       </div>
       <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Response-size figures use available Content-Length values. They do not include all uploads, cached or streamed transfers, other apps, or data without an exposed size; they are not a total internet-usage meter.</p>
-      <p className="mt-2 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Request page attribution uses the document URL, tab URL fallback, and request initiator recorded by the browser. Legacy records, some cached or service-worker requests, and browser-initiated requests may have no page context and appear as unknown.</p>
+      <p className="mt-2 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Request and page sites group subdomains together, so subdomains of the same site are combined. Page attribution uses the document URL, tab URL fallback, and request initiator recorded by the browser. Legacy records, some cached or service-worker requests, and browser-initiated requests may have no page context and appear as unknown.</p>
     </section>
   </>;
 }

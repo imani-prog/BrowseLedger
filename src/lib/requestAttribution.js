@@ -1,23 +1,14 @@
-function normalizeHostname(url) {
-  if (typeof url !== "string" || !url) return null;
-  try {
-    const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) return null;
-    return parsed.hostname.replace(/^www\./i, "").toLowerCase() || null;
-  } catch {
-    return null;
-  }
-}
+import { getSiteDomain } from "./siteDomains.js";
 
 export function normalizeRequestDomain(value) {
   if (typeof value !== "string" || !value.trim()) return null;
   const trimmed = value.trim();
-  if (trimmed.includes("://")) return normalizeHostname(trimmed);
-  return normalizeHostname(`https://${trimmed.replace(/^\*\./, "")}`);
+  const candidate = trimmed.includes("://") ? trimmed : trimmed.replace(/^\*\./, "");
+  return getSiteDomain(candidate);
 }
 
 export function getRequestDomain(url) {
-  return normalizeHostname(url) || "Unknown";
+  return getSiteDomain(url) || "Unknown site";
 }
 
 export function getRequestPageUrl(record) {
@@ -30,12 +21,11 @@ export function getRequestPageUrl(record) {
 }
 
 export function getRequestPageDomain(record) {
-  const pageUrl = getRequestPageUrl(record);
-  return normalizeHostname(pageUrl);
+  return getSiteDomain(getRequestPageUrl(record));
 }
 
 export function getRequestParty(record) {
-  const requestDomain = normalizeHostname(record?.url);
+  const requestDomain = getSiteDomain(record?.url);
   const pageDomain = getRequestPageDomain(record);
   if (!requestDomain || !pageDomain) return "unknown";
   return requestDomain === pageDomain ? "first-party" : "third-party";

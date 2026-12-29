@@ -3,6 +3,7 @@
 // the browser window is focused and Chrome reports recent user activity.
 import { shouldTrackDomain } from "./trackingPolicy.js";
 import { hasAbnormalSessionGap } from "./sessionTiming.js";
+import { getSiteDomain } from "../lib/siteDomains.js";
 
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
@@ -64,16 +65,6 @@ function openDatabase() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
-}
-
-function getDomain(url) {
-  try {
-    const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) return null;
-    return parsed.hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
 }
 
 function normalizeSettings(settings) {
@@ -355,7 +346,7 @@ async function startSession(tabId) {
     await setSession(null);
     return;
   }
-  const domain = getDomain(tab.url || "");
+  const domain = getSiteDomain(tab.url || "");
   if (!shouldTrackDomain(settings, domain)) {
     await setSession(null);
     return;
@@ -537,7 +528,7 @@ chrome.webRequest.onBeforeRedirect.addListener((details) => {
 
 chrome.webRequest.onCompleted.addListener((details) => {
   if (!["http://", "https://"].some((prefix) => details.url.startsWith(prefix))) return;
-  const domain = getDomain(details.url);
+  const domain = getSiteDomain(details.url);
   if (!domain) return;
   // Start times are only a best-effort approximation: the MV3 service worker
   // can be suspended and lose this Map. The completion timestamp remains

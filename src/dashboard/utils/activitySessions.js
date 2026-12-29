@@ -1,3 +1,5 @@
+import { getActivitySiteDomain } from "../../lib/siteDomains.js";
+
 export const ACTIVITY_SESSION_GAP_MS = 30_000;
 
 function getActivitySpan(record) {
@@ -23,14 +25,14 @@ function getActivitySpan(record) {
 }
 
 function getSessionGroupKey(record) {
-  const domain = record?.domain || "Unknown site";
+  const domain = getActivitySiteDomain(record);
   const rawTabId = record?.tabId;
   if (rawTabId !== undefined && rawTabId !== null && Number.isFinite(Number(rawTabId))) {
     return `tab:${Number(rawTabId)}:${domain}`;
   }
-  // Older activity records did not store a tab ID. Merge by website instead of
-  // ignoring them entirely; new records are scoped to a single tab and domain.
-  return `domain:${domain}`;
+  // Older activity records did not store a tab ID. Merge by site instead of
+  // ignoring them entirely; new records are scoped to a single tab and site.
+  return `site:${domain}`;
 }
 
 export function buildActivitySessions(records, { gapThresholdMs = ACTIVITY_SESSION_GAP_MS } = {}) {
@@ -64,7 +66,7 @@ export function buildActivitySessions(records, { gapThresholdMs = ACTIVITY_SESSI
       current = {
         id: `${key}:${item.span.startedAt}`,
         key,
-        domain: item.record.domain || "Unknown site",
+        domain: getActivitySiteDomain(item.record),
         startedAt: item.span.startedAt,
         endedAt: item.span.endedAt,
         clippedStartedAt: item.span.startedAt,
@@ -81,7 +83,7 @@ export function buildActivitySessions(records, { gapThresholdMs = ACTIVITY_SESSI
     .map(({ latestRecord, ...session }) => ({
       ...session,
       url: latestRecord?.url,
-      title: latestRecord?.title || latestRecord?.domain || session.domain,
+      title: latestRecord?.title || session.domain,
       tabId: latestRecord?.tabId ?? null,
       windowId: latestRecord?.windowId ?? null
     }))

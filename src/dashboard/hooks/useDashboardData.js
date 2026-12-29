@@ -13,6 +13,15 @@ import {
   splitActivityByLocalDay
 } from "../utils/activityRanges.js";
 import { buildActivitySessions } from "../utils/activitySessions.js";
+import { getActivitySiteDomain, getUrlHostname } from "../../lib/siteDomains.js";
+
+function normalizeActivityRecord(record) {
+  return {
+    ...record,
+    domain: getActivitySiteDomain(record),
+    hostname: getUrlHostname(record.url) || record.hostname || record.domain || null
+  };
+}
 
 const EMPTY_REQUEST_SUMMARY = {
   totalRequests: 0,
@@ -73,11 +82,11 @@ export default function useDashboardData({ period, customStart, customEnd, query
   }, [range.start, range.end, previousRangeStart]);
 
   const filteredActivity = useMemo(
-    () => filterActivityInRange(activity, range.start, range.end),
+    () => filterActivityInRange(activity, range.start, range.end).map(normalizeActivityRecord),
     [activity, range.start, range.end]
   );
   const previousActivity = useMemo(
-    () => filterActivityInRange(previousActivityRecords, previousRangeStart, range.start),
+    () => filterActivityInRange(previousActivityRecords, previousRangeStart, range.start).map(normalizeActivityRecord),
     [previousActivityRecords, range.start, previousRangeStart]
   );
   const activitySessions = useMemo(
