@@ -2,6 +2,7 @@
 // Tracking is approximate: elapsed time is attributed to the active tab while
 // the browser window is focused and Chrome reports recent user activity.
 import { shouldTrackDomain } from "./trackingPolicy.js";
+import { hasAbnormalSessionGap } from "./sessionTiming.js";
 
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
@@ -11,6 +12,7 @@ const SESSION_KEY = "browseledgerActiveSession";
 const SETTINGS_KEY = "browseledgerSettings";
 const CLEAR_LOCAL_DATA_MESSAGE = "browseledger.clearLocalData";
 const FLUSH_INTERVAL_MINUTES = 1;
+const FLUSH_INTERVAL_MS = FLUSH_INTERVAL_MINUTES * 60 * 1000;
 const IDLE_DETECTION_INTERVAL_SECONDS = 60;
 const requestStartTimes = new Map();
 let requestGeneration = 0;
@@ -163,7 +165,9 @@ async function clearAllRecords() {
 
 async function stopCurrentSession(endedAt = Date.now()) {
   const session = await getSession();
-  if (session) await recordActivity(session, endedAt);
+  if (session && !hasAbnormalSessionGap(session, endedAt, FLUSH_INTERVAL_MS)) {
+    await recordActivity(session, endedAt);
+  }
   await setSession(null);
 }
 
@@ -193,12 +197,14 @@ async function startSession(tabId) {
     await setSession(null);
     return;
   }
+  const startedAt = Date.now();
   await setSession({
     tabId,
     domain,
     url: tab.url,
     title: tab.title || domain,
-    startedAt: Date.now()
+    startedAt,
+    lastFlushAt: startedAt
   });
 }
 
@@ -280,8 +286,13 @@ chrome.alarms.onAlarm.addListener((alarm) => {
       return;
     }
     const endedAt = Date.now();
+    if (hasAbnormalSessionGap(session, endedAt, FLUSH_INTERVAL_MS)) {
+      await stopCurrentSession(endedAt);
+      await refreshActiveTab();
+      return;
+    }
     await recordActivity(session, endedAt);
-    await setSession({ ...session, startedAt: endedAt });
+    await setSession({ ...session, startedAt: endedAt, lastFlushAt: endedAt });
   });
 });
 
