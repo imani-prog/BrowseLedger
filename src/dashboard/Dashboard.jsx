@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
-  CalendarDays, ExternalLink, Moon, Pause, Play, RefreshCw, Sun,
+  CalendarDays, ExternalLink, Menu, Moon, Pause, Play, RefreshCw, Sun,
   ShieldCheck, Trash2
 } from "lucide-react";
 import Sidebar from "./components/Sidebar.jsx";
@@ -27,12 +27,27 @@ export default function Dashboard({
   toggleTheme,
   toggleTracking
 }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setMobileNavOpen(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [mobileNavOpen]);
+
   return <div data-theme={settings.theme} className={`group flex h-screen min-h-0 min-w-[320px] overflow-hidden font-[Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe_UI',sans-serif] [font-synthesis:none] [text-rendering:optimizeLegibility] ${settings.theme === "dark" ? "bg-slate-900 text-white" : "bg-gray-50 text-gray-800"}`}>
-    <Sidebar activePage={activePage} onPageChange={onPageChange} />
+    <Sidebar activePage={activePage} onPageChange={onPageChange} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+    {mobileNavOpen && <button type="button" aria-label="Dismiss navigation" className="fixed inset-0 z-40 hidden cursor-default bg-slate-950/60 max-[760px]:block" onClick={() => setMobileNavOpen(false)} />}
     <main className="ml-60.5 flex h-screen min-h-0 w-[calc(100%-242px)] max-w-[1600px] flex-col overflow-hidden px-10.75 pt-9 max-[1050px]:ml-51.25 max-[1050px]:w-[calc(100%-205px)] max-[1050px]:px-6 max-[1050px]:pt-7 max-[760px]:ml-0 max-[760px]:w-full max-[760px]:px-3.75 max-[760px]:pt-5.75">
-      <header className="mb-6.75 flex shrink-0 items-center justify-between max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-3.75">
-        <div><h1 className="m-0 text-[27px] font-[720] tracking-[-1px]">{pageTitle(activePage)}</h1></div>
-        <div className="flex gap-2.25">
+      <header className="mb-6.75 flex shrink-0 items-center justify-between gap-3 max-[760px]:flex-col max-[760px]:items-start max-[760px]:gap-3.75">
+        <div className="flex items-center gap-2.5">
+          <button type="button" className="hidden size-9.5 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 max-[760px]:inline-flex group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation" aria-expanded={mobileNavOpen} aria-controls="primary-navigation"><Menu size={18} /></button>
+          <h1 className="m-0 text-[27px] font-[720] tracking-[-1px]">{pageTitle(activePage)}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.25 max-[760px]:w-full">
           <button className={`inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent px-3 py-2.25 text-[13px] font-[650] ${settings.trackingEnabled ? "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" : "bg-indigo-500 text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-400"}`} onClick={toggleTracking}>
             {settings.trackingEnabled ? <Pause size={16} /> : <Play size={16} />}
             {settings.trackingEnabled ? "Pause tracking" : "Resume tracking"}
