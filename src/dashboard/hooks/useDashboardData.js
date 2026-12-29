@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
-import { dayKey, getPreviousRangeStart, getRange } from "../dashboardUtils.js";
-import { filterActivityInRange, filterRequestsInRange } from "../utils/activityRanges.js";
+import { getPreviousRangeStart, getRange } from "../dashboardUtils.js";
+import {
+  filterActivityInRange,
+  filterRequestsInRange,
+  getHourlyActivity,
+  splitActivityByLocalDay
+} from "../utils/activityRanges.js";
 
 export default function useDashboardData({ period, customStart, customEnd, query, sort }) {
   const [activity, setActivity] = useState([]);
@@ -69,20 +74,21 @@ export default function useDashboardData({ period, customStart, customEnd, query
   const requestBytes = filteredRequests.reduce((sum, item) => sum + (item.bytes || 0), 0);
   const chartData = useMemo(() => {
     const map = new Map();
-    filteredActivity.forEach((item) => {
-      const key = dayKey(item.startedAt);
-      map.set(key, (map.get(key) || 0) + (item.durationSeconds || 0));
+    splitActivityByLocalDay(filteredActivity).forEach((segment) => {
+      map.set(segment.dayKey, (map.get(segment.dayKey) || 0) + (segment.durationSeconds || 0));
     });
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, seconds]) => ({
       date: new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       minutes: Math.round(seconds / 60)
     }));
   }, [filteredActivity]);
-  const hourlyData = useMemo(() => {
-    const hours = Array.from({ length: 24 }, (_, hour) => ({ hour: `${String(hour).padStart(2, "0")}:00`, visits: 0 }));
-    filteredActivity.forEach((item) => { hours[new Date(item.startedAt).getHours()].visits += 1; });
-    return hours;
-  }, [filteredActivity]);
+  const hourlyData = useMemo(
+    () => getHourlyActivity(filteredActivity).map((item) => ({
+      ...item,
+      minutes: Number((item.seconds / 60).toFixed(1))
+    })),
+    [filteredActivity]
+  );
   const visibleDomains = useMemo(
     () => domains.filter((item) => item.domain.toLowerCase().includes(query.toLowerCase())),
     [domains, query]

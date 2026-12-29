@@ -90,8 +90,10 @@ export function pageTitle(page) {
 }
 
 export function getMostActiveHour(hourlyData) {
-  const busiest = hourlyData.reduce((best, item) => item.visits > best.visits ? item : best, hourlyData[0]);
-  return busiest.visits ? busiest.hour : "—";
+  if (!hourlyData?.length) return "—";
+  const getWeight = (item) => Number.isFinite(item.seconds) ? item.seconds : item.visits;
+  const busiest = hourlyData.reduce((best, item) => getWeight(item) > getWeight(best) ? item : best, hourlyData[0]);
+  return getWeight(busiest) ? busiest.hour : "—";
 }
 
 export function getRequestDomain(url) {

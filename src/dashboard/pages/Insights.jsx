@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Download } from "lucide-react";
 import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
 import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
+import { splitActivityByLocalDay } from "../utils/activityRanges.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -15,24 +16,26 @@ function summarizeActivity(records, rangeStart, rangeEnd) {
   records.forEach((record) => {
     const duration = Math.max(0, record.durationSeconds || 0);
     const domain = record.domain || "Unknown site";
-    const startDate = new Date(record.startedAt);
-    const date = dayKey(record.startedAt);
+    const startDate = new Date(record.clippedStartedAt ?? record.startedAt);
     const site = sites.get(domain) || { domain, seconds: 0, segments: 0, url: record.url, activeDates: new Set() };
     site.seconds += duration;
     site.segments += 1;
     site.url ||= record.url;
-    site.activeDates.add(date);
     sites.set(domain, site);
     totalSeconds += duration;
-
-    const day = daily.get(date) || { date, seconds: 0 };
-    day.seconds += duration;
-    daily.set(date, day);
     weekdays[startDate.getDay()].segments += 1;
 
     if (!longestSegment || duration > longestSegment.durationSeconds) {
       longestSegment = { ...record, durationSeconds: duration };
     }
+  });
+
+  splitActivityByLocalDay(records).forEach((segment) => {
+    const day = daily.get(segment.dayKey) || { date: segment.dayKey, seconds: 0 };
+    day.seconds += Math.max(0, segment.durationSeconds || 0);
+    daily.set(segment.dayKey, day);
+    const site = sites.get(segment.domain || "Unknown site");
+    if (site) site.activeDates.add(segment.dayKey);
   });
 
   if (rangeStart !== undefined && rangeEnd !== undefined) {

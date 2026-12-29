@@ -33,14 +33,14 @@ export default function Overview({
         </ResponsiveContainer></div> : <EmptyState text="No browsing activity recorded for this period yet." />}
       </div>
       <div className="min-w-0 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 pb-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-        <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Active hours</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Tracked time intervals by hour</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">24 hours</span></div>
+        <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Active hours</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Tracked time by hour of day</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">24 hours</span></div>
         <div className="mt-3.5 h-51.25"><ResponsiveContainer width="100%" height="100%">
           <BarChart data={hourlyData} margin={{ top: 12, right: 4, left: -24, bottom: 0 }}>
             <CartesianGrid stroke={chartColors.grid} vertical={false} />
             <XAxis dataKey="hour" interval={5} tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
-            <YAxis allowDecimals={false} tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: chartColors.axis, fontSize: 12 }} axisLine={false} tickLine={false} />
             <Tooltip contentStyle={{ background: chartColors.tooltipBackground, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: 10, color: chartColors.tooltipText }} />
-            <Bar dataKey="visits" fill={chartColors.activeBar} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="minutes" fill={chartColors.activeBar} radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer></div>
       </div>
