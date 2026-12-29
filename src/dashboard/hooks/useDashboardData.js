@@ -14,6 +14,7 @@ import {
 } from "../utils/activityRanges.js";
 import { buildActivitySessions } from "../utils/activitySessions.js";
 import { getActivitySiteDomain, getUrlHostname } from "../../lib/siteDomains.js";
+import { SETTINGS_KEY, normalizeSettings } from "../../lib/settings.js";
 
 function normalizeActivityRecord(record) {
   return {
@@ -221,8 +222,8 @@ export default function useDashboardData({ period, customStart, customEnd, query
   useEffect(() => {
     if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
     const syncSettings = (changes, areaName) => {
-      if (areaName !== "local" || !changes.browseledgerSettings?.newValue) return;
-      setSettings((current) => ({ ...current, ...changes.browseledgerSettings.newValue }));
+      if (areaName !== "local" || !changes[SETTINGS_KEY]?.newValue) return;
+      setSettings(normalizeSettings(changes[SETTINGS_KEY].newValue));
     };
     chrome.storage.onChanged.addListener(syncSettings);
     return () => chrome.storage.onChanged.removeListener(syncSettings);

@@ -5,6 +5,7 @@ import { getActivityRecordsInRange, getRequestsSummary, getSettings, saveSetting
 import { filterActivityInRange } from "../dashboard/utils/activityRanges.js";
 import { buildActivitySessions } from "../dashboard/utils/activitySessions.js";
 import { getActivitySiteDomain } from "../lib/siteDomains.js";
+import { SETTINGS_KEY, normalizeSettings } from "../lib/settings.js";
 import brandLogo from "../Assets/browseledger-logo.png";
 import "../index.css";
 
@@ -68,8 +69,8 @@ function Popup() {
   useEffect(() => {
     if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
     const syncSettings = (changes, areaName) => {
-      if (areaName !== "local" || !changes.browseledgerSettings?.newValue) return;
-      setSettings((current) => ({ ...current, ...changes.browseledgerSettings.newValue }));
+      if (areaName !== "local" || !changes[SETTINGS_KEY]?.newValue) return;
+      setSettings(normalizeSettings(changes[SETTINGS_KEY].newValue));
     };
     chrome.storage.onChanged.addListener(syncSettings);
     return () => chrome.storage.onChanged.removeListener(syncSettings);
@@ -144,7 +145,7 @@ function Popup() {
       {settings.theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
     <p className="mt-2.5 mb-0 text-center text-[10px] leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Sites group subdomains together (mail.google.com and docs.google.com count as one site, google.com). Sessions merge contiguous saved intervals for the same tab and site; a continuous hour is one session. Network bytes are partial estimates.</p>
-  </div>;
+  </div>
 }
 
 function formatDuration(seconds) {

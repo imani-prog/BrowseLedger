@@ -4,22 +4,28 @@
 import { shouldTrackDomain } from "./trackingPolicy.js";
 import { hasAbnormalSessionGap } from "./sessionTiming.js";
 import { getSiteDomain } from "../lib/siteDomains.js";
+import {
+  ACTIVITY_STORE,
+  REQUEST_STORE,
+  RECORD_STORES,
+  deleteRecordsBefore,
+  openDatabase
+} from "../lib/database.js";
+import { SETTINGS_KEY, normalizeSettings } from "../lib/settings.js";
+import {
+  RETENTION_ALARM_INTERVAL_MINUTES,
+  RETENTION_ALARM_NAME,
+  getRetentionCutoff,
+  isRetentionCleanupDue
+} from "./retentionPolicy.js";
 
-const DB_NAME = "browseledger";
-const DB_VERSION = 1;
-const ACTIVITY_STORE = "activity";
-const REQUEST_STORE = "requests";
 const SESSION_KEY = "browseledgerActiveSession";
-const SETTINGS_KEY = "browseledgerSettings";
+const RETENTION_LAST_RUN_KEY = "browseledgerLastRetentionCleanupAt";
 const CLEAR_LOCAL_DATA_MESSAGE = "browseledger.clearLocalData";
+const FLUSH_ALARM_NAME = "browseledger-flush";
 const FLUSH_INTERVAL_MINUTES = 1;
 const FLUSH_INTERVAL_MS = FLUSH_INTERVAL_MINUTES * 60 * 1000;
 const IDLE_DETECTION_INTERVAL_SECONDS = 60;
-const DEFAULT_SETTINGS = Object.freeze({
-  trackingEnabled: true,
-  excludedDomains: [],
-  retentionDays: 365
-});
 const REQUEST_START_TTL_MS = 5 * 60 * 1000;
 const MAX_REQUEST_START_ENTRIES = 2000;
 const REQUEST_START_PRUNE_INTERVAL_MS = 60 * 1000;
@@ -44,38 +50,6 @@ function queueSessionOperation(operation) {
   const result = sessionOperationQueue.then(operation);
   sessionOperationQueue = result.catch((error) => console.error("BrowseLedger session update failed:", error));
   return result;
-}
-
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(ACTIVITY_STORE)) {
-        const store = db.createObjectStore(ACTIVITY_STORE, { keyPath: "id", autoIncrement: true });
-        store.createIndex("startedAt", "startedAt");
-        store.createIndex("domain", "domain");
-      }
-      if (!db.objectStoreNames.contains(REQUEST_STORE)) {
-        const store = db.createObjectStore(REQUEST_STORE, { keyPath: "id", autoIncrement: true });
-        store.createIndex("startedAt", "startedAt");
-        store.createIndex("domain", "domain");
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function normalizeSettings(settings) {
-  const retentionDays = Number(settings?.retentionDays);
-  return {
-    trackingEnabled: typeof settings?.trackingEnabled === "boolean" ? settings.trackingEnabled : DEFAULT_SETTINGS.trackingEnabled,
-    excludedDomains: Array.isArray(settings?.excludedDomains)
-      ? settings.excludedDomains.filter((domain) => typeof domain === "string")
-      : DEFAULT_SETTINGS.excludedDomains,
-    retentionDays: Number.isFinite(retentionDays) && retentionDays >= 0 ? retentionDays : DEFAULT_SETTINGS.retentionDays
-  };
 }
 
 function readSettingsFromStorage() {
@@ -234,28 +208,40 @@ async function discardPendingRequests() {
   await requestWriteQueue;
 }
 
-async function deleteExpiredRecords() {
-  const settings = await getSettings();
-  if (!settings.retentionDays) return;
-  const cutoff = Date.now() - settings.retentionDays * 86400000;
-  const db = await openDatabase();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction([ACTIVITY_STORE, REQUEST_STORE], "readwrite");
-    for (const storeName of [ACTIVITY_STORE, REQUEST_STORE]) {
-      const store = tx.objectStore(storeName);
-      const cursorRequest = store.index("startedAt").openCursor(IDBKeyRange.upperBound(cutoff, true));
-      cursorRequest.onsuccess = () => {
-        const cursor = cursorRequest.result;
-        if (cursor) {
-          cursor.delete();
-          cursor.continue();
-        }
-      };
-    }
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+function getRetentionCleanupAt() {
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.get(RETENTION_LAST_RUN_KEY, (result) => {
+      const error = chrome.runtime.lastError;
+      if (error) {
+        reject(new Error(error.message));
+        return;
+      }
+      resolve(Number(result[RETENTION_LAST_RUN_KEY]) || 0);
+    });
   });
-  db.close();
+}
+
+function setRetentionCleanupAt(timestamp) {
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.set({ [RETENTION_LAST_RUN_KEY]: timestamp }, () => {
+      const error = chrome.runtime.lastError;
+      if (error) {
+        reject(new Error(error.message));
+        return;
+      }
+      resolve();
+    });
+  });
+}
+
+async function runRetentionCleanup(now = Date.now()) {
+  const lastCleanupAt = await getRetentionCleanupAt();
+  if (!isRetentionCleanupDue(lastCleanupAt, now)) return false;
+  const settings = await getSettings();
+  const cutoff = getRetentionCutoff(now, settings.retentionDays);
+  if (cutoff !== null) await deleteRecordsBefore(cutoff);
+  await setRetentionCleanupAt(now);
+  return true;
 }
 
 function getSession() {
@@ -286,30 +272,34 @@ async function recordActivity(session, endedAt) {
   const seconds = Math.round((endedAt - session.startedAt) / 1000);
   if (seconds < 1 || !session.domain) return;
   const db = await openDatabase();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(ACTIVITY_STORE, "readwrite");
-    tx.objectStore(ACTIVITY_STORE).add({
-      domain: session.domain,
-      url: session.url,
-      title: session.title || session.domain,
-      startedAt: session.startedAt,
-      endedAt,
-      durationSeconds: seconds,
-      tabId: Number.isInteger(session.tabId) ? session.tabId : null,
-      windowId: Number.isInteger(session.windowId) ? session.windowId : null,
-      source: "active-tab"
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(ACTIVITY_STORE, "readwrite");
+      tx.objectStore(ACTIVITY_STORE).add({
+        domain: session.domain,
+        url: session.url,
+        title: session.title || session.domain,
+        startedAt: session.startedAt,
+        endedAt,
+        durationSeconds: seconds,
+        tabId: Number.isInteger(session.tabId) ? session.tabId : null,
+        windowId: Number.isInteger(session.windowId) ? session.windowId : null,
+        source: "active-tab"
+      });
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Could not store activity record."));
     });
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  } finally {
+    db.close();
+  }
 }
 
 async function clearAllRecords() {
   const db = await openDatabase();
   try {
     await new Promise((resolve, reject) => {
-      const tx = db.transaction([ACTIVITY_STORE, REQUEST_STORE], "readwrite");
+      const tx = db.transaction(RECORD_STORES, "readwrite");
       tx.objectStore(ACTIVITY_STORE).clear();
       tx.objectStore(REQUEST_STORE).clear();
       tx.oncomplete = resolve;
@@ -429,13 +419,34 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
   });
 });
 
-chrome.alarms.create("browseledger-flush", { periodInMinutes: FLUSH_INTERVAL_MINUTES });
+function ensureAlarm(name, alarmInfo) {
+  chrome.alarms.get(name, (alarm) => {
+    const error = chrome.runtime.lastError;
+    if (error) {
+      console.error(`BrowseLedger alarm lookup failed (${name}):`, error);
+      return;
+    }
+    if (!alarm) chrome.alarms.create(name, alarmInfo);
+  });
+}
+
+ensureAlarm(FLUSH_ALARM_NAME, { periodInMinutes: FLUSH_INTERVAL_MINUTES });
+ensureAlarm(RETENTION_ALARM_NAME, { periodInMinutes: RETENTION_ALARM_INTERVAL_MINUTES });
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== "browseledger-flush") return;
+  if (alarm.name === RETENTION_ALARM_NAME) {
+    queueSessionOperation(async () => {
+      try {
+        await runRetentionCleanup();
+      } catch (error) {
+        console.error("BrowseLedger retention cleanup failed:", error);
+      }
+    });
+    return;
+  }
+  if (alarm.name !== FLUSH_ALARM_NAME) return;
   queueSessionOperation(async () => {
     pruneRequestStartTimes(Date.now(), true);
     await flushRequestQueueNow();
-    await deleteExpiredRecords();
     const session = await getSession();
     if (!session) return;
     const settings = await getSettings();
@@ -458,16 +469,24 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   });
 });
 
+async function runStartupRetentionCleanup() {
+  try {
+    await runRetentionCleanup();
+  } catch (error) {
+    console.error("BrowseLedger retention cleanup failed:", error);
+  }
+}
+
 chrome.runtime.onStartup.addListener(() => {
   queueSessionOperation(async () => {
-    await deleteExpiredRecords();
+    await runStartupRetentionCleanup();
     await refreshActiveTab();
   });
 });
 chrome.runtime.onInstalled.addListener(() => {
   chrome.action.setBadgeText({ text: "" });
   queueSessionOperation(async () => {
-    await deleteExpiredRecords();
+    await runStartupRetentionCleanup();
     await refreshActiveTab();
   });
 });

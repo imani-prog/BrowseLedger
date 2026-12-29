@@ -1,21 +1,21 @@
 import { describeRequestAttribution, normalizeRequestDomain } from "./requestAttribution.js";
+import {
+  ACTIVITY_STORE,
+  REQUEST_STORE,
+  RECORD_STORES,
+  openDatabase
+} from "./database.js";
+import { SETTINGS_KEY, normalizeSettings } from "./settings.js";
 
-const DB_NAME = "browseledger";
-const DB_VERSION = 1;
-const SETTINGS_KEY = "browseledgerSettings";
-const ACTIVITY_STORE = "activity";
-const REQUEST_STORE = "requests";
 const ACTIVITY_OVERLAP_LOOKBACK_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_SETTINGS = {
-  trackingEnabled: true,
-  excludedDomains: [],
-  retentionDays: 365,
-  theme: "light"
-};
 
 function getLocalSettings() {
-  const stored = globalThis.localStorage.getItem(SETTINGS_KEY);
-  return stored ? { ...DEFAULT_SETTINGS, ...JSON.parse(stored) } : DEFAULT_SETTINGS;
+  try {
+    const stored = globalThis.localStorage.getItem(SETTINGS_KEY);
+    return normalizeSettings(stored ? JSON.parse(stored) : undefined);
+  } catch {
+    return normalizeSettings();
+  }
 }
 
 function hasChromeStorage() {
@@ -64,27 +64,6 @@ export function buildDailyTraffic(dailyTotals, rangeStart, rangeEnd) {
       date: new Date(dayStart).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       bytes
     }));
-}
-
-export function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(ACTIVITY_STORE)) {
-        const store = db.createObjectStore(ACTIVITY_STORE, { keyPath: "id", autoIncrement: true });
-        store.createIndex("startedAt", "startedAt");
-        store.createIndex("domain", "domain");
-      }
-      if (!db.objectStoreNames.contains(REQUEST_STORE)) {
-        const store = db.createObjectStore(REQUEST_STORE, { keyPath: "id", autoIncrement: true });
-        store.createIndex("startedAt", "startedAt");
-        store.createIndex("domain", "domain");
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
 }
 
 async function scanIndex(storeName, indexName, keyRange, direction, onRecord) {
@@ -500,40 +479,18 @@ export async function clearAllRecords() {
   }
 
   const db = await openDatabase();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction([ACTIVITY_STORE, REQUEST_STORE], "readwrite");
-    tx.objectStore(ACTIVITY_STORE).clear();
-    tx.objectStore(REQUEST_STORE).clear();
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-}
-
-export async function deleteExpiredRecords() {
-  const settings = await getSettings();
-  if (!settings.retentionDays) return;
-  const cutoff = Date.now() - settings.retentionDays * 86400000;
-  const db = await openDatabase();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction([ACTIVITY_STORE, REQUEST_STORE], "readwrite");
-    for (const storeName of [ACTIVITY_STORE, REQUEST_STORE]) {
-      const store = tx.objectStore(storeName);
-      const index = store.index("startedAt");
-      const range = IDBKeyRange.upperBound(cutoff, true);
-      const cursorRequest = index.openCursor(range);
-      cursorRequest.onsuccess = () => {
-        const cursor = cursorRequest.result;
-        if (cursor) {
-          cursor.delete();
-          cursor.continue();
-        }
-      };
-    }
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORES, "readwrite");
+      tx.objectStore(ACTIVITY_STORE).clear();
+      tx.objectStore(REQUEST_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not clear local records."));
+      tx.onabort = () => reject(tx.error || new Error("Clearing local records was aborted."));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export function getSettings() {
@@ -545,18 +502,19 @@ export function getSettings() {
         reject(new Error(error.message));
         return;
       }
-      resolve(result[SETTINGS_KEY] ? { ...DEFAULT_SETTINGS, ...result[SETTINGS_KEY] } : DEFAULT_SETTINGS);
+      resolve(normalizeSettings(result[SETTINGS_KEY]));
     });
   });
 }
 
 export function saveSettings(settings) {
+  const normalized = normalizeSettings(settings);
   if (!hasChromeStorage()) {
-    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
     return Promise.resolve();
   }
   return new Promise((resolve, reject) => {
-    chrome.storage.local.set({ [SETTINGS_KEY]: settings }, () => {
+    chrome.storage.local.set({ [SETTINGS_KEY]: normalized }, () => {
       const error = chrome.runtime?.lastError;
       if (error) reject(new Error(error.message));
       else resolve();
