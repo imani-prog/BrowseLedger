@@ -70,7 +70,7 @@ IndexedDB database: `browseledger`
 - `activity`: one record per measured stretch of active-tab time, usually about a minute or less, including the tab and window IDs where available. The saved `domain` field is the registrable domain. These saved intervals are not necessarily separate site visits. Dashboard sessions are derived by merging contiguous intervals for the same tab and site when the gap between them is 30 seconds or less; legacy records saved with a subdomain hostname are re-grouped to their registrable site on read.
 - `requests`: observed completed HTTP(S) requests and available response metadata, including the request's `tabId`, `frameId`, `parentFrameId`, `initiator`, `documentUrl` and a tab-root `tabUrl` fallback when the browser exposes them. Requests are linked to a page site through the document URL, tab URL fallback or initiator; the request site and page site use the same registrable-site grouping to determine first-party versus third-party attribution. Legacy records without these fields remain visible and are grouped as unattributed. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
 
-Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected. Stored settings are merged with defaults and validated on read and save. Expired records are pruned on startup/install and by a daily retention alarm throttled to roughly once per day.
+Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected. Stored settings are merged with defaults and validated on read and save. Settings changes are merged with the latest stored value at write time and serialized across open dashboard and popup views; the UI rolls back optimistic changes and shows an error if saving fails. Expired records are pruned on startup/install and by a daily retention alarm throttled to roughly once per day.
 
 ## Measurement limitations — read before relying on the numbers
 
@@ -153,6 +153,7 @@ BrowseLedger/
 │   ├── lib/
 │   │   ├── database.js
 │   │   ├── db.js
+│   │   ├── db.settings.test.js
 │   │   ├── db.test.js
 │   │   ├── requestAttribution.js
 │   │   ├── requestAttribution.test.js

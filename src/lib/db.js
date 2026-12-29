@@ -510,7 +510,11 @@ export function getSettings() {
 export function saveSettings(settings) {
   const normalized = normalizeSettings(settings);
   if (!hasChromeStorage()) {
-    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+    try {
+      globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify(normalized));
+    } catch (error) {
+      return Promise.reject(new Error(error?.message || "Could not save settings."));
+    }
     return Promise.resolve();
   }
   return new Promise((resolve, reject) => {
@@ -520,4 +524,28 @@ export function saveSettings(settings) {
       else resolve();
     });
   });
+}
+
+let settingsUpdateQueue = Promise.resolve();
+const SETTINGS_UPDATE_LOCK = "browseledger-settings-update";
+
+async function applySettingsUpdate(update) {
+  const current = await getSettings();
+  const next = typeof update === "function" ? update(current) : { ...current, ...update };
+  const normalized = normalizeSettings(next);
+  await saveSettings(normalized);
+  return normalized;
+}
+
+function withSettingsLock(operation) {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request(SETTINGS_UPDATE_LOCK, operation);
+  }
+  return operation();
+}
+
+export function updateSettings(update) {
+  const operation = settingsUpdateQueue.then(() => withSettingsLock(() => applySettingsUpdate(update)));
+  settingsUpdateQueue = operation.catch(() => {});
+  return operation;
 }

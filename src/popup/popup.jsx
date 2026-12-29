@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Activity, Clock3, Download, ExternalLink, Globe2, Moon, Pause, Play, RefreshCw, Sun } from "lucide-react";
-import { getActivityRecordsInRange, getRequestsSummary, getSettings, saveSettings } from "../lib/db.js";
+import { getActivityRecordsInRange, getRequestsSummary, getSettings, updateSettings } from "../lib/db.js";
 import { filterActivityInRange } from "../dashboard/utils/activityRanges.js";
 import { buildActivitySessions } from "../dashboard/utils/activitySessions.js";
 import { getActivitySiteDomain } from "../lib/siteDomains.js";
@@ -12,9 +12,19 @@ import "../index.css";
 function Popup() {
   const [activityRecords, setActivityRecords] = useState([]);
   const [requestSummary, setRequestSummary] = useState({ totalRequests: 0, totalBytes: 0 });
-  const [settings, setSettings] = useState({ trackingEnabled: true, theme: "light" });
+  const [settings, setSettings] = useState(() => normalizeSettings());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState(null);
+  const mounted = useRef(true);
+  const settingsUpdateId = useRef(0);
+  const pendingSettingsUpdates = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -28,7 +38,7 @@ function Popup() {
       ]);
       setActivityRecords(activity);
       setRequestSummary(summary);
-      setSettings(prefs);
+      if (pendingSettingsUpdates.current === 0) setSettings(prefs);
       setError("");
     } catch (loadError) {
       setError(`Could not load summary: ${loadError.message}`);
@@ -104,16 +114,59 @@ function Popup() {
   const responseBytes = requestSummary.totalBytes || 0;
   const uniqueSites = new Set(todayActivity.map((item) => item.domain)).size;
   const dateLabel = today.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  async function toggle() {
-    const next = { ...settings, trackingEnabled: !settings.trackingEnabled };
-    await saveSettings(next);
-    setSettings(next);
-  }
-  async function toggleTheme() {
-    const next = { ...settings, theme: settings.theme === "dark" ? "light" : "dark" };
-    await saveSettings(next);
-    setSettings(next);
-  }
+  const applySettingsChange = useCallback(async ({
+    optimistic,
+    update,
+    successMessage,
+    errorPrefix
+  }) => {
+    const updateId = ++settingsUpdateId.current;
+    pendingSettingsUpdates.current += 1;
+    const previousSettings = settings;
+    setSettings(optimistic);
+
+    try {
+      const saved = await updateSettings(update);
+      if (mounted.current && updateId === settingsUpdateId.current) {
+        setSettings(saved);
+        setFeedback({
+          tone: "success",
+          text: typeof successMessage === "function" ? successMessage(saved) : successMessage
+        });
+      }
+      return saved;
+    } catch (changeError) {
+      if (mounted.current && updateId === settingsUpdateId.current) {
+        try {
+          const persistedSettings = await getSettings();
+          if (mounted.current && updateId === settingsUpdateId.current) setSettings(persistedSettings);
+        } catch {
+          if (mounted.current && updateId === settingsUpdateId.current) setSettings(previousSettings);
+        }
+        setFeedback({
+          tone: "error",
+          text: `${errorPrefix}: ${changeError?.message || String(changeError)}`
+        });
+      }
+      return null;
+    } finally {
+      pendingSettingsUpdates.current = Math.max(0, pendingSettingsUpdates.current - 1);
+    }
+  }, [settings]);
+
+  const toggle = useCallback(() => applySettingsChange({
+    optimistic: (current) => ({ ...current, trackingEnabled: !current.trackingEnabled }),
+    update: (current) => ({ ...current, trackingEnabled: !current.trackingEnabled }),
+    successMessage: (saved) => saved.trackingEnabled ? "Tracking enabled." : "Tracking paused.",
+    errorPrefix: "Could not update tracking"
+  }), [applySettingsChange]);
+
+  const toggleTheme = useCallback(() => applySettingsChange({
+    optimistic: (current) => ({ ...current, theme: current.theme === "dark" ? "light" : "dark" }),
+    update: (current) => ({ ...current, theme: current.theme === "dark" ? "light" : "dark" }),
+    successMessage: (saved) => saved.theme === "dark" ? "Dark mode enabled." : "Light mode enabled.",
+    errorPrefix: "Could not update theme"
+  }), [applySettingsChange]);
   function openDashboard() {
     chrome.tabs.create({ url: chrome.runtime.getURL("index.html") });
     window.close();
@@ -137,6 +190,7 @@ function Popup() {
       <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Top site by tracked time</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800" title={topSite?.domain || ""}>{loading ? "…" : topSite?.domain || "No activity yet"}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">{loading ? "Loading summary…" : topSite ? `${formatDuration(topSite.seconds)} today` : "No tracked site today"}</small></div>
       <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Observed response bytes</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : bytesLabel}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Partial network estimate</small></div>
     </div>
+    {feedback && <div className={`mb-2.5 rounded-[7px] border px-2.75 py-2.25 text-[10px] ${feedback.tone === "error" ? "border-rose-900 bg-rose-950 text-red-200" : "border-emerald-900 bg-emerald-950 text-emerald-200"}`} role={feedback.tone === "error" ? "alert" : "status"}>{feedback.text}</div>}
     {error && <div className="mb-2.5 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-[10px] text-red-200" role="alert">{error}</div>}
     <button className="mt-1.75 inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent bg-indigo-500 px-3 py-2 text-[13px] font-[650] text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-400" onClick={openDashboard}>Open full dashboard <ExternalLink size={15} /></button>
     <button className="mt-1.75 inline-flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-3 py-2 text-[13px] font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={toggle}>{settings.trackingEnabled ? <Pause size={15} /> : <Play size={15} />}{settings.trackingEnabled ? "Pause tracking" : "Resume tracking"}</button>

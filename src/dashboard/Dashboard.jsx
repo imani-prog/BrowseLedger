@@ -12,6 +12,7 @@ export default function Dashboard({
   customEnd,
   customStart,
   message,
+  messageType,
   onPageChange,
   pageContent,
   period,
@@ -44,7 +45,7 @@ export default function Dashboard({
         </div>
       </header>
 
-      {message && <div className="mb-4.5 -mt-2.5 flex shrink-0 justify-between rounded-[7px] border border-teal-800 bg-slate-800 px-3.25 py-2.5 text-xs text-emerald-200 group-data-[theme=light]:border-emerald-200 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-800" role="status">{message}<button className="cursor-pointer border-0 bg-transparent text-[17px] text-inherit" onClick={() => setMessage("")}>×</button></div>}
+      {message && <div className={`mb-4.5 -mt-2.5 flex shrink-0 justify-between rounded-[7px] border px-3.25 py-2.5 text-xs ${messageType === "error" ? "border-rose-900 bg-rose-950 text-rose-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-800" : "border-teal-800 bg-slate-800 text-emerald-200 group-data-[theme=light]:border-emerald-200 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-800"}`} role={messageType === "error" ? "alert" : "status"}>{message}<button className="cursor-pointer border-0 bg-transparent text-[17px] text-inherit" onClick={() => setMessage("")}>×</button></div>}
 
       <section className="mb-4.75 flex shrink-0 flex-wrap items-center gap-3.75">
         <div className="flex flex-wrap gap-1">

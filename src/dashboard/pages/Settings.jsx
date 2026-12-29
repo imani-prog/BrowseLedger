@@ -1,8 +1,7 @@
 import React from "react";
 import { Trash2 } from "lucide-react";
-import { saveSettings } from "../../lib/db.js";
 
-export default function Settings({ settings, setSettings, toggleTracking, clearData }) {
+export default function Settings({ settings, toggleTracking, updateRetentionDays, clearData }) {
   return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 px-4.25 pt-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Tracking and privacy</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Local-only data controls</p></div></div>
     <div className="mt-2.5">
@@ -12,7 +11,7 @@ export default function Settings({ settings, setSettings, toggleTracking, clearD
       </div>
       <label className="flex items-center justify-between gap-5 border-b border-slate-800 py-3.75 group-data-[theme=light]:border-gray-200 max-[760px]:items-start">
         <span className="flex flex-col gap-1.25"><strong className="text-[13px] text-slate-200 group-data-[theme=light]:text-gray-800">Data retention</strong><small className="text-xs text-slate-400 group-data-[theme=light]:text-gray-500">New records automatically expire after this period</small></span>
-        <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2.25 py-1.75 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={settings.retentionDays || 365} onChange={async (event) => { const next = { ...settings, retentionDays: Number(event.target.value) }; await saveSettings(next); setSettings(next); }}><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option><option value={180}>180 days</option><option value={365}>365 days</option><option value={0}>Keep indefinitely</option></select>
+        <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2.25 py-1.75 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={Number.isFinite(settings.retentionDays) ? settings.retentionDays : 365} onChange={(event) => updateRetentionDays(Number(event.target.value))}><option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option><option value={180}>180 days</option><option value={365}>365 days</option><option value={0}>Keep indefinitely</option></select>
       </label>
       <div className="flex items-center justify-between gap-5 border-b border-slate-800 py-3.75 last:border-b-0 group-data-[theme=light]:border-gray-200 max-[760px]:items-start">
         <span className="flex flex-col gap-1.25"><strong className="text-[13px] text-slate-200 group-data-[theme=light]:text-gray-800">Clear local data</strong><small className="text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Delete every activity and network record</small></span>

@@ -33,13 +33,13 @@ export default function App() {
     hourlyData,
     loading,
     message,
+    messageType,
     previousActivity,
     range,
     refresh,
     requestBytes,
     requestSummary,
     setMessage,
-    setSettings,
     settings,
     toggleTracking,
     toggleTheme,
@@ -47,6 +47,7 @@ export default function App() {
     totalSessions,
     totalVisits,
     uniqueSites,
+    updateRetentionDays,
     visibleDomains
   } = dashboardData;
 
@@ -59,7 +60,7 @@ export default function App() {
       const networkRecords = await getRequestRecordsInRange(range.start, range.end);
       downloadJson(activityRecords, networkRecords, selectedPeriod);
     } catch (error) {
-      setMessage(`Could not export JSON report: ${error.message}`);
+      setMessage(`Could not export JSON report: ${error.message}`, "error");
     }
   }
 
@@ -86,7 +87,7 @@ export default function App() {
         previousActivity, period, rangeStart: range.start, rangeEnd: range.end
       }} />
     </Suspense>,
-    settings: <Settings {...{ settings, setSettings, toggleTracking, clearData }} />
+    settings: <Settings {...{ settings, toggleTracking, updateRetentionDays, clearData }} />
   };
 
   return <Dashboard
@@ -95,6 +96,7 @@ export default function App() {
     customEnd={customEnd}
     customStart={customStart}
     message={message}
+    messageType={messageType}
     onPageChange={setActivePage}
     pageContent={pageViews[activePage]}
     period={period}

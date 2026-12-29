@@ -4,7 +4,7 @@ import {
   getActivityRecordsInRange,
   getRequestsSummary,
   getSettings,
-  saveSettings
+  updateSettings
 } from "../../lib/db.js";
 import { getPreviousRangeStart, getRange } from "../dashboardUtils.js";
 import {
@@ -44,9 +44,21 @@ export default function useDashboardData({ period, customStart, customEnd, query
   const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("success");
   const refreshRequestId = useRef(0);
+  const settingsUpdateId = useRef(0);
+  const pendingSettingsUpdates = useRef(0);
   const mounted = useRef(false);
   const clearing = useRef(false);
+
+  const showMessage = useCallback((text, type = "success") => {
+    if (!text) {
+      setMessage("");
+      return;
+    }
+    setMessageType(type);
+    setMessage(text);
+  }, []);
 
   const range = useMemo(
     () => getRange(period, customStart, customEnd),
@@ -72,15 +84,15 @@ export default function useDashboardData({ period, customStart, customEnd, query
       setActivity(activityRecords);
       setPreviousActivityRecords(previousRecords);
       setRequestSummary(summary);
-      setSettings(currentSettings);
+      if (pendingSettingsUpdates.current === 0) setSettings(currentSettings);
       return true;
     } catch (error) {
-      if (requestId === refreshRequestId.current) setMessage(`Could not load local data: ${error.message}`);
+      if (requestId === refreshRequestId.current) showMessage(`Could not load local data: ${error.message}`, "error");
       return false;
     } finally {
       if (requestId === refreshRequestId.current) setLoading(false);
     }
-  }, [range.start, range.end, previousRangeStart]);
+  }, [range.start, range.end, previousRangeStart, showMessage]);
 
   const filteredActivity = useMemo(
     () => filterActivityInRange(activity, range.start, range.end).map(normalizeActivityRecord),
@@ -150,18 +162,62 @@ export default function useDashboardData({ period, customStart, customEnd, query
     [domains, query]
   );
 
-  async function toggleTracking() {
-    const next = { ...settings, trackingEnabled: !settings.trackingEnabled };
-    await saveSettings(next);
-    setSettings(next);
-    setMessage(next.trackingEnabled ? "Tracking enabled." : "Tracking paused.");
-  }
+  const applySettingsChange = useCallback(async ({
+    optimistic,
+    update,
+    successMessage,
+    errorPrefix
+  }) => {
+    const updateId = ++settingsUpdateId.current;
+    pendingSettingsUpdates.current += 1;
+    const previousSettings = settings;
+    setSettings(optimistic);
 
-  async function toggleTheme() {
-    const next = { ...settings, theme: settings.theme === "dark" ? "light" : "dark" };
-    await saveSettings(next);
-    setSettings(next);
-  }
+    try {
+      const saved = await updateSettings(update);
+      if (mounted.current && updateId === settingsUpdateId.current) {
+        setSettings(saved);
+        showMessage(typeof successMessage === "function" ? successMessage(saved) : successMessage, "success");
+      }
+      return saved;
+    } catch (error) {
+      if (mounted.current && updateId === settingsUpdateId.current) {
+        try {
+          const persistedSettings = await getSettings();
+          if (mounted.current && updateId === settingsUpdateId.current) setSettings(persistedSettings);
+        } catch {
+          if (mounted.current && updateId === settingsUpdateId.current) setSettings(previousSettings);
+        }
+        showMessage(`${errorPrefix}: ${error?.message || String(error)}`, "error");
+      }
+      return null;
+    } finally {
+      pendingSettingsUpdates.current = Math.max(0, pendingSettingsUpdates.current - 1);
+    }
+  }, [settings, showMessage]);
+
+  const toggleTracking = useCallback(() => applySettingsChange({
+    optimistic: (current) => ({ ...current, trackingEnabled: !current.trackingEnabled }),
+    update: (current) => ({ ...current, trackingEnabled: !current.trackingEnabled }),
+    successMessage: (saved) => saved.trackingEnabled ? "Tracking enabled." : "Tracking paused.",
+    errorPrefix: "Could not update tracking"
+  }), [applySettingsChange]);
+
+  const toggleTheme = useCallback(() => applySettingsChange({
+    optimistic: (current) => ({ ...current, theme: current.theme === "dark" ? "light" : "dark" }),
+    update: (current) => ({ ...current, theme: current.theme === "dark" ? "light" : "dark" }),
+    successMessage: (saved) => saved.theme === "dark" ? "Dark mode enabled." : "Light mode enabled.",
+    errorPrefix: "Could not update theme"
+  }), [applySettingsChange]);
+
+  const updateRetentionDays = useCallback((retentionDays) => applySettingsChange({
+    optimistic: (current) => ({ ...current, retentionDays }),
+    update: (current) => ({ ...current, retentionDays }),
+    successMessage: (saved) => saved.retentionDays === 0
+      ? "Retention set to keep data indefinitely."
+      : `Retention set to ${saved.retentionDays} days.`,
+    errorPrefix: "Could not update data retention"
+  }), [applySettingsChange]);
 
   async function clearData() {
     if (!window.confirm("Delete all BrowseLedger activity and request records stored in this browser?")) return;
@@ -173,12 +229,12 @@ export default function useDashboardData({ period, customStart, customEnd, query
       await clearAllRecords();
       clearing.current = false;
       if (!mounted.current) return;
-      if (await refresh()) setMessage("Local BrowseLedger data cleared.");
+      if (await refresh()) showMessage("Local BrowseLedger data cleared.", "success");
     } catch (error) {
       clearing.current = false;
       if (!mounted.current) return;
       setLoading(false);
-      setMessage(`Could not clear local data: ${error.message}`);
+      showMessage(`Could not clear local data: ${error.message}`, "error");
     }
   }
 
@@ -238,16 +294,17 @@ export default function useDashboardData({ period, customStart, customEnd, query
     hourlyData,
     loading,
     message,
+    messageType,
     previousActivity,
     range,
     refresh,
     requestBytes,
     requestSummary,
-    setMessage,
-    setSettings,
+    setMessage: showMessage,
     settings,
     toggleTheme,
     toggleTracking,
+    updateRetentionDays,
     totalSeconds,
     totalSessions,
     totalVisits,
