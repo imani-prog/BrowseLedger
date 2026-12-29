@@ -90,14 +90,14 @@ export function splitActivityByLocalDay(records) {
 export function getHourlyActivity(records) {
   const hours = Array.from({ length: 24 }, (_, hour) => ({
     hour: `${String(hour).padStart(2, "0")}:00`,
-    visits: 0,
+    intervals: 0,
     seconds: 0
   }));
   for (const record of records || []) {
     const span = getClippedSpan(record);
     if (!span) continue;
     const totalMs = span.endedAt - span.startedAt;
-    hours[new Date(span.startedAt).getHours()].visits += 1;
+    hours[new Date(span.startedAt).getHours()].intervals += 1;
     let cursor = span.startedAt;
     while (cursor < span.endedAt) {
       const cursorDate = new Date(cursor);

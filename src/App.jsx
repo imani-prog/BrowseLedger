@@ -25,6 +25,7 @@ export default function App() {
   const [sort, setSort] = useState("time");
   const dashboardData = useDashboardData({ period, customStart, customEnd, query, sort });
   const {
+    activitySessions,
     chartData,
     clearData,
     domains,
@@ -43,6 +44,7 @@ export default function App() {
     toggleTracking,
     toggleTheme,
     totalSeconds,
+    totalSessions,
     totalVisits,
     uniqueSites,
     visibleDomains
@@ -63,12 +65,12 @@ export default function App() {
 
   const websiteProps = {
     visibleDomains, query, setQuery, sort, setSort, loading, exportCsv,
-    filteredActivity, totalSeconds, totalVisits, uniqueSites,
+    activitySessions, filteredActivity, totalSeconds, totalSessions, totalVisits, uniqueSites,
     rangeStart: range.start, rangeEnd: range.end
   };
   const pageViews = {
     overview: <Overview {...{
-      totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
+      totalSeconds, uniqueSites, totalSessions, totalVisits, requestBytes, chartData, hourlyData,
       ...websiteProps, domains, requestSummary, theme: settings.theme
     }} />,
     websites: <Websites {...websiteProps} />,

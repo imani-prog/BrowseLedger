@@ -108,8 +108,8 @@ test("hourly activity splits duration across hour boundaries and clips to the ra
   assert.equal(hourly.length, 24);
   assert.equal(hourly[9].seconds, 900);
   assert.equal(hourly[10].seconds, 900);
-  assert.equal(hourly[9].visits, 1);
-  assert.equal(hourly[10].visits, 0);
+  assert.equal(hourly[9].intervals, 1);
+  assert.equal(hourly[10].intervals, 0);
 
   const midnight = new Date(2025, 4, 11, 0, 0).getTime();
   const clipped = filterActivityInRange(

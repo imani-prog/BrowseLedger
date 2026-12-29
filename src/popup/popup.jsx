@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Activity, Clock3, Download, ExternalLink, Globe2, Moon, Pause, Play, RefreshCw, Sun } from "lucide-react";
 import { getActivityRecordsInRange, getRequestsSummary, getSettings, saveSettings } from "../lib/db.js";
 import { filterActivityInRange } from "../dashboard/utils/activityRanges.js";
+import { buildActivitySessions } from "../dashboard/utils/activitySessions.js";
 import brandLogo from "../Assets/browseledger-logo.png";
 import "../index.css";
 
@@ -81,6 +82,7 @@ function Popup() {
       .filter((item) => item.todaySeconds > 0),
     [activityRecords, todayStart, tomorrowStart]
   );
+  const todaySessions = useMemo(() => buildActivitySessions(todayActivity), [todayActivity]);
   const seconds = todayActivity.reduce((sum, item) => sum + item.todaySeconds, 0);
   const topSite = useMemo(() => {
     const totals = new Map();
@@ -122,7 +124,7 @@ function Popup() {
     <div className="my-3 grid grid-cols-2 gap-2.5">
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Clock3 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Active time</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : durationLabel}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Globe2 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Unique websites</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : uniqueSites.toLocaleString()}</strong></div>
-      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Activity size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Tracked intervals</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayActivity.length.toLocaleString()}</strong></div>
+      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Activity size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Sessions</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todaySessions.length.toLocaleString()}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Download size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Network requests</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayRequestCount.toLocaleString()}</strong></div>
     </div>
     <div className="mb-3 grid grid-cols-2 gap-2.5">
@@ -136,7 +138,7 @@ function Popup() {
       {settings.theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
       {settings.theme === "dark" ? "Light mode" : "Dark mode"}
     </button>
-    <p className="mt-2.5 mb-0 text-center text-[10px] leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Each tracked interval is a saved stretch of active-tab time, usually about a minute—not a separate website visit. Network bytes are partial estimates.</p>
+    <p className="mt-2.5 mb-0 text-center text-[10px] leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Sessions merge contiguous saved intervals for the same tab and website; a continuous hour is one session. Network bytes are partial estimates.</p>
   </div>;
 }
 

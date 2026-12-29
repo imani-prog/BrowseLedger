@@ -288,6 +288,8 @@ async function recordActivity(session, endedAt) {
       startedAt: session.startedAt,
       endedAt,
       durationSeconds: seconds,
+      tabId: Number.isInteger(session.tabId) ? session.tabId : null,
+      windowId: Number.isInteger(session.windowId) ? session.windowId : null,
       source: "active-tab"
     });
     tx.oncomplete = resolve;
@@ -349,6 +351,7 @@ async function startSession(tabId) {
   const startedAt = Date.now();
   await setSession({
     tabId,
+    windowId: tab.windowId,
     domain,
     url: tab.url,
     title: tab.title || domain,

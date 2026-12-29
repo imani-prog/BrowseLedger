@@ -9,12 +9,12 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Active-tab time tracking while the browser window is focused, paused after 60 seconds without system input or immediately when the screen is locked. Long gaps beyond two flush intervals plus a 30-second tolerance are discarded rather than counted as browsing time.
 - The service worker enforces pause and excluded-domain settings; changing either stops the current interval promptly, and resuming rechecks the active tab.
 - Local IndexedDB storage for tracked time intervals and observed network requests. Clear local data runs through the background worker's serialized operation queue so active sessions and pre-clear pending requests cannot repopulate it.
-- Popup summary of today's active time, unique websites, tracked intervals, top website, network requests and estimated response bytes, with manual and periodic refresh.
+- Popup summary of today's active time, unique websites, merged sessions, top website, network requests and estimated response bytes, with manual and periodic refresh.
 - Dashboard pages for Overview, Websites & activity, Time analytics, Network usage, Ads & trackers, Browser resources, Insights and Settings. Reports are combined into Insights rather than shown as a separate page.
 - Shared date filters for today, yesterday, preset day ranges, this/last week, this/last month and a custom range.
 - A fixed dashboard header and date-filter toolbar; page statistics and content scroll beneath them. Long tables scroll independently with sticky column headings, and long lists have pagination.
-- A Websites & activity page with searchable, sortable domain and activity tables, browser-provided website favicons and configurable pagination. Interval counts are saved stretches of active-tab time, not individual visits.
-- An Overview top-10 websites table showing estimated active-tab time, tracked intervals, average interval length and share of tracked time.
+- A Websites & activity page with searchable, sortable domain and session tables, browser-provided website favicons and configurable pagination. Sessions merge contiguous tracked intervals for the same tab and website when the gap is 30 seconds or less; saved intervals remain visible as a separate measure.
+- An Overview top-10 websites table showing estimated active-tab time, sessions, average session length and share of tracked time.
 - Browsing-time and active-hour charts.
 - Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
 - An Ads & trackers page that can check for common installed blockers after explicit permission, offers a Chrome Web Store link when none are recognized, and explains that blocker totals are not exposed to extensions.
@@ -66,14 +66,14 @@ The Vite development server previews the React dashboard and popup pages. The pr
 
 IndexedDB database: `browseledger`
 
-- `activity`: one record per measured stretch of active-tab time, usually about a minute or less. These intervals are not necessarily separate website visits.
+- `activity`: one record per measured stretch of active-tab time, usually about a minute or less, including the tab and window IDs where available. These saved intervals are not necessarily separate website visits. Dashboard sessions are derived by merging contiguous intervals for the same tab and website when the gap between them is 30 seconds or less.
 - `requests`: observed completed HTTP(S) requests and available response metadata. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
 ## Measurement limitations — read before relying on the numbers
 
-- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events.
+- **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events. Merged sessions are a heuristic based on those saved intervals and a 30-second gap threshold; older records without a saved tab ID are grouped by website.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Each tab shows whether its reading is unavailable, access was blocked, the check timed out or the check failed, so unsupported pages are distinguishable from measurement problems. Non-web browser pages are skipped. Samples are only taken while Browser Resources is open and are not stored.
@@ -119,6 +119,8 @@ BrowseLedger/
 │   │   ├── utils/
 │   │   │   ├── activityRanges.js
 │   │   │   ├── activityRanges.test.js
+│   │   │   ├── activitySessions.js
+│   │   │   ├── activitySessions.test.js
 │   │   │   ├── blockerDetection.js
 │   │   │   ├── blockerDetection.test.js
 │   │   │   ├── browserResources.js

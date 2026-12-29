@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
 import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
 import { splitActivityByLocalDay } from "../utils/activityRanges.js";
+import { buildActivitySessions } from "../utils/activitySessions.js";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -53,6 +54,7 @@ function summarizeActivity(records, rangeStart, rangeEnd) {
   const sortedSites = [...sites.values()]
     .map(({ activeDates, ...site }) => ({ ...site, activeDays: activeDates.size }))
     .sort((a, b) => b.seconds - a.seconds || b.segments - a.segments);
+  const sessionCount = buildActivitySessions(records).length;
   return {
     totalSeconds,
     sites: sortedSites,
@@ -60,7 +62,9 @@ function summarizeActivity(records, rangeStart, rangeEnd) {
     daily: [...daily.values()].sort((a, b) => a.date.localeCompare(b.date)),
     weekdays,
     longestSegment,
-    averageSegment: totalSeconds / (records.length || 1)
+    averageSegment: totalSeconds / (records.length || 1),
+    sessionCount,
+    averageSession: totalSeconds / (sessionCount || 1)
   };
 }
 
@@ -111,15 +115,23 @@ export default function Insights({
         <h2 className="m-0 text-base font-bold">Period changes</h2>
         <p className="m-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Compared with the immediately preceding period of equal length</p>
       </div>
-      <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. It is not necessarily a separate website visit.</p>
+      <p className="mt-2 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">A tracked interval is one saved stretch of time in the active tab, usually about a minute. Sessions merge contiguous intervals for the same tab and website when the gap is 30 seconds or less.</p>
       {comparisonState.available ? <div className="mt-3 grid grid-cols-3 gap-2.5 max-[1050px]:grid-cols-2 max-[760px]:grid-cols-1">
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked time</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("estimated active-tab time", current.totalSeconds, previous.totalSeconds, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in sessions</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("session count", current.sessionCount, previous.sessionCount, (count) => `${count.toLocaleString()} sessions`)}</p>
+        </div>
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Change in tracked intervals</strong>
           <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("tracked interval count", filteredActivity.length, previousActivity.length, (count) => `${count.toLocaleString()} intervals`)}</p>
+        </div>
+        <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+          <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Average session length</strong>
+          <p className="mt-1 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{describeChange("average session length", current.averageSession, previous.averageSession, formatSegmentDuration)}</p>
         </div>
         <div className="rounded-lg border border-slate-700 bg-slate-900 p-2.5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
           <strong className="text-xs font-semibold text-slate-200 group-data-[theme=light]:text-gray-800">Average interval length</strong>

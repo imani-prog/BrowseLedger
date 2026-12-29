@@ -5,7 +5,7 @@ import { formatBytes, formatDuration } from "../dashboardUtils.js";
 import { EmptyState, StatCard, NetworkPanel, TopWebsitesPanel } from "../components/DashboardComponents.jsx";
 
 export default function Overview({
-  totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
+  totalSeconds, uniqueSites, totalSessions, totalVisits, requestBytes, chartData, hourlyData,
   domains, exportCsv, requestSummary, theme
 }) {
   const chartColors = theme === "dark"
@@ -15,7 +15,7 @@ export default function Overview({
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
       <StatCard icon={Clock3} label="Time on websites" value={formatDuration(totalSeconds)} note="Tracked active-tab time" />
       <StatCard icon={Globe2} label="Unique websites" value={uniqueSites.toLocaleString()} note="Domains with recorded activity" />
-      <StatCard icon={MousePointerClick} label="Tracked intervals" value={totalVisits.toLocaleString()} note="Saved stretches of active-tab time, not separate visits" />
+      <StatCard icon={MousePointerClick} label="Sessions" value={totalSessions.toLocaleString()} note={`Merged from ${totalVisits.toLocaleString()} tracked intervals by tab and website`} />
       <StatCard icon={Download} label="Observed response bytes" value={formatBytes(requestBytes)} note="Partial network estimate" />
     </section>
     <section className="mb-3.75 grid grid-cols-[1.4fr_1fr] gap-3.5 max-[760px]:grid-cols-1">

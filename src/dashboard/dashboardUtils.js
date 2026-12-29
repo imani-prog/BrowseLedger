@@ -91,7 +91,7 @@ export function pageTitle(page) {
 
 export function getMostActiveHour(hourlyData) {
   if (!hourlyData?.length) return "—";
-  const getWeight = (item) => Number.isFinite(item.seconds) ? item.seconds : item.visits;
+  const getWeight = (item) => Number.isFinite(item.seconds) ? item.seconds : item.intervals;
   const busiest = hourlyData.reduce((best, item) => getWeight(item) > getWeight(best) ? item : best, hourlyData[0]);
   return getWeight(busiest) ? busiest.hour : "—";
 }

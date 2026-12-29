@@ -12,6 +12,7 @@ import {
   getHourlyActivity,
   splitActivityByLocalDay
 } from "../utils/activityRanges.js";
+import { buildActivitySessions } from "../utils/activitySessions.js";
 
 const EMPTY_REQUEST_SUMMARY = {
   totalRequests: 0,
@@ -79,23 +80,42 @@ export default function useDashboardData({ period, customStart, customEnd, query
     () => filterActivityInRange(previousActivityRecords, previousRangeStart, range.start),
     [previousActivityRecords, range.start, previousRangeStart]
   );
+  const activitySessions = useMemo(
+    () => buildActivitySessions(filteredActivity),
+    [filteredActivity]
+  );
   const domains = useMemo(() => {
     const map = new Map();
     filteredActivity.forEach((item) => {
-      const current = map.get(item.domain) || { domain: item.domain, seconds: 0, visits: 0, lastVisit: 0 };
+      const current = map.get(item.domain) || {
+        domain: item.domain,
+        seconds: 0,
+        intervals: 0,
+        sessions: 0,
+        lastTrackedAt: 0
+      };
       current.seconds += item.durationSeconds || 0;
-      current.visits += 1;
-      if ((item.startedAt || 0) >= current.lastVisit) {
-        current.lastVisit = item.startedAt || 0;
+      current.intervals += 1;
+      if ((item.startedAt || 0) >= current.lastTrackedAt) {
+        current.lastTrackedAt = item.startedAt || 0;
         current.url = item.url;
       }
       map.set(item.domain, current);
     });
-    return [...map.values()].sort((a, b) => sort === "visits" ? b.visits - a.visits : b.seconds - a.seconds);
-  }, [filteredActivity, sort]);
+    activitySessions.forEach((session) => {
+      const current = map.get(session.domain);
+      if (current) current.sessions += 1;
+    });
+    return [...map.values()].sort((a, b) => {
+      if (sort === "sessions") return b.sessions - a.sessions || b.seconds - a.seconds;
+      if (sort === "intervals") return b.intervals - a.intervals || b.seconds - a.seconds;
+      return b.seconds - a.seconds || b.sessions - a.sessions;
+    });
+  }, [filteredActivity, activitySessions, sort]);
 
   const totalSeconds = filteredActivity.reduce((sum, item) => sum + (item.durationSeconds || 0), 0);
   const totalVisits = filteredActivity.length;
+  const totalSessions = activitySessions.length;
   const uniqueSites = new Set(filteredActivity.map((item) => item.domain)).size;
   const requestBytes = requestSummary.totalBytes || 0;
   const chartData = useMemo(() => {
@@ -200,6 +220,7 @@ export default function useDashboardData({ period, customStart, customEnd, query
   }, []);
 
   return {
+    activitySessions,
     chartData,
     clearData,
     domains,
@@ -218,6 +239,7 @@ export default function useDashboardData({ period, customStart, customEnd, query
     toggleTheme,
     toggleTracking,
     totalSeconds,
+    totalSessions,
     totalVisits,
     uniqueSites,
     visibleDomains
