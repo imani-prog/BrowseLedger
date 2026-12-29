@@ -198,8 +198,8 @@ function finalizeRequestSummary(accumulator, rangeStart, rangeEnd) {
     .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
   const resourceTypes = [...accumulator.resourceTypes.values()]
     .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
-  const largestResourceType = resourceTypes.length
-    ? resourceTypes.reduce((best, item) => item.requests > best.requests ? item : best, resourceTypes[0]).resourceType
+  const largestResourceType = resourceTypes.length && resourceTypes[0].bytes > 0
+    ? resourceTypes[0].resourceType
     : "—";
 
   return {

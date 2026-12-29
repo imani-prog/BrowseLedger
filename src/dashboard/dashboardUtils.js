@@ -105,10 +105,19 @@ export function getRequestDomain(url) {
 }
 
 export function getLargestType(records) {
-  if (!records.length) return "—";
-  const totals = {};
-  records.forEach((record) => { totals[record.resourceType] = (totals[record.resourceType] || 0) + 1; });
-  return Object.entries(totals).sort((a, b) => b[1] - a[1])[0][0];
+  if (!records?.length) return "—";
+  const totals = new Map();
+  records.forEach((record) => {
+    const resourceType = record.resourceType || "other";
+    const rawBytes = Number(record.bytes);
+    const bytes = Number.isFinite(rawBytes) && rawBytes > 0 ? rawBytes : 0;
+    const current = totals.get(resourceType) || { resourceType, bytes: 0, requests: 0 };
+    current.bytes += bytes;
+    current.requests += 1;
+    totals.set(resourceType, current);
+  });
+  const largest = [...totals.values()].sort((a, b) => b.bytes - a.bytes || b.requests - a.requests)[0];
+  return largest && largest.bytes > 0 ? largest.resourceType : "—";
 }
 
 export function rangeLabel(period) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getPreviousRangeStart, getRange } from "./dashboardUtils.js";
+import { getLargestType, getPreviousRangeStart, getRange } from "./dashboardUtils.js";
 
 test("custom date ranges include the full final day and end at exclusive midnight", (context) => {
   const now = new Date(2025, 5, 20, 12).getTime();
@@ -32,4 +32,18 @@ test("seven-day ranges and their previous period align to local midnight", (cont
   assert.equal(range.start, new Date(2025, 5, 14).getTime());
   assert.equal(range.end, new Date(2025, 5, 21).getTime());
   assert.equal(getPreviousRangeStart(range.start, range.end), new Date(2025, 5, 7).getTime());
+});
+
+test("largest resource type is chosen by bytes rather than request count", () => {
+  const records = [
+    { resourceType: "script", bytes: 1000 },
+    { resourceType: "image", bytes: 4000 },
+    { resourceType: "image", bytes: 1000 },
+    { resourceType: "script", bytes: 1000 },
+    { resourceType: "script", bytes: 1000 }
+  ];
+
+  assert.equal(getLargestType(records), "image");
+  assert.equal(getLargestType([{ resourceType: "script", bytes: 0 }, { resourceType: "script", bytes: 0 }]), "—");
+  assert.equal(getLargestType([]), "—");
 });
