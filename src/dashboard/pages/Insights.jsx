@@ -73,7 +73,6 @@ export default function Insights({
   exportCsv,
   exportJson,
   filteredActivity,
-  filteredRequests,
   previousActivity,
   period,
   rangeStart,
@@ -103,7 +102,7 @@ export default function Insights({
       <div><h2 className="m-0 text-base font-bold">Exports</h2><p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Review exported page titles and URLs before sharing.</p></div>
       <div className="flex gap-2 max-[760px]:w-full max-[760px]:flex-col">
         <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-xs font-[650] text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={exportCsv}><Download size={14} /> Export website CSV</button>
-        <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent bg-indigo-500 px-2.5 py-1.75 text-xs font-[650] text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-400" onClick={() => exportJson(filteredActivity, filteredRequests, period)}><Download size={14} /> Export JSON report</button>
+        <button className="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-[7px] border border-transparent bg-indigo-500 px-2.5 py-1.75 text-xs font-[650] text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-400" onClick={() => exportJson(filteredActivity, period)}><Download size={14} /> Export JSON report</button>
       </div>
     </section>
 

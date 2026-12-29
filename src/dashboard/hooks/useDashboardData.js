@@ -1,16 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { clearAllRecords, getAllRecords, getSettings, saveSettings } from "../../lib/db.js";
+import {
+  clearAllRecords,
+  getActivityRecordsInRange,
+  getRequestsSummary,
+  getSettings,
+  saveSettings
+} from "../../lib/db.js";
 import { getPreviousRangeStart, getRange } from "../dashboardUtils.js";
 import {
   filterActivityInRange,
-  filterRequestsInRange,
   getHourlyActivity,
   splitActivityByLocalDay
 } from "../utils/activityRanges.js";
 
+const EMPTY_REQUEST_SUMMARY = {
+  totalRequests: 0,
+  totalBytes: 0,
+  knownSizeRequests: 0,
+  clientErrorRequests: 0,
+  serverErrorRequests: 0,
+  dailyTraffic: [],
+  resourceTypes: [],
+  topWebsites: [],
+  websiteCount: 0,
+  largestResourceType: "—"
+};
+
 export default function useDashboardData({ period, customStart, customEnd, query, sort }) {
   const [activity, setActivity] = useState([]);
-  const [requests, setRequests] = useState([]);
+  const [previousActivityRecords, setPreviousActivityRecords] = useState([]);
+  const [requestSummary, setRequestSummary] = useState(EMPTY_REQUEST_SUMMARY);
   const [settings, setSettings] = useState({ trackingEnabled: true, excludedDomains: [], retentionDays: 365, theme: "light" });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -18,17 +37,30 @@ export default function useDashboardData({ period, customStart, customEnd, query
   const mounted = useRef(false);
   const clearing = useRef(false);
 
+  const range = useMemo(
+    () => getRange(period, customStart, customEnd),
+    [period, customStart, customEnd]
+  );
+  const previousRangeStart = useMemo(
+    () => getPreviousRangeStart(range.start, range.end),
+    [range.start, range.end]
+  );
+
   const refresh = useCallback(async () => {
     if (!mounted.current || clearing.current) return false;
     const requestId = ++refreshRequestId.current;
     setLoading(true);
     try {
-      const [activityRecords, requestRecords, currentSettings] = await Promise.all([
-        getAllRecords("activity"), getAllRecords("requests"), getSettings()
+      const [activityRecords, previousRecords, summary, currentSettings] = await Promise.all([
+        getActivityRecordsInRange(range.start, range.end),
+        getActivityRecordsInRange(previousRangeStart, range.start),
+        getRequestsSummary(range.start, range.end),
+        getSettings()
       ]);
       if (requestId !== refreshRequestId.current) return false;
       setActivity(activityRecords);
-      setRequests(requestRecords);
+      setPreviousActivityRecords(previousRecords);
+      setRequestSummary(summary);
       setSettings(currentSettings);
       return true;
     } catch (error) {
@@ -37,21 +69,15 @@ export default function useDashboardData({ period, customStart, customEnd, query
     } finally {
       if (requestId === refreshRequestId.current) setLoading(false);
     }
-  }, []);
+  }, [range.start, range.end, previousRangeStart]);
 
-  const range = getRange(period, customStart, customEnd);
   const filteredActivity = useMemo(
     () => filterActivityInRange(activity, range.start, range.end),
     [activity, range.start, range.end]
   );
-  const filteredRequests = useMemo(
-    () => filterRequestsInRange(requests, range.start, range.end).filter((request) => !request.error),
-    [requests, range.start, range.end]
-  );
-  const previousRangeStart = getPreviousRangeStart(range.start, range.end);
   const previousActivity = useMemo(
-    () => filterActivityInRange(activity, previousRangeStart, range.start),
-    [activity, range.start, previousRangeStart]
+    () => filterActivityInRange(previousActivityRecords, previousRangeStart, range.start),
+    [previousActivityRecords, range.start, previousRangeStart]
   );
   const domains = useMemo(() => {
     const map = new Map();
@@ -71,7 +97,7 @@ export default function useDashboardData({ period, customStart, customEnd, query
   const totalSeconds = filteredActivity.reduce((sum, item) => sum + (item.durationSeconds || 0), 0);
   const totalVisits = filteredActivity.length;
   const uniqueSites = new Set(filteredActivity.map((item) => item.domain)).size;
-  const requestBytes = filteredRequests.reduce((sum, item) => sum + (item.bytes || 0), 0);
+  const requestBytes = requestSummary.totalBytes || 0;
   const chartData = useMemo(() => {
     const map = new Map();
     splitActivityByLocalDay(filteredActivity).forEach((segment) => {
@@ -129,11 +155,38 @@ export default function useDashboardData({ period, customStart, customEnd, query
   useEffect(() => {
     mounted.current = true;
     refresh();
-    const timer = setInterval(refresh, 30000);
+    let timer = null;
+    const stopTimer = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const startTimer = () => {
+      stopTimer();
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        timer = setInterval(refresh, 30000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        refresh();
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    };
+    startTimer();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
+    }
     return () => {
       mounted.current = false;
       refreshRequestId.current += 1;
-      clearInterval(timer);
+      stopTimer();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+      }
     };
   }, [refresh]);
   useEffect(() => {
@@ -151,7 +204,6 @@ export default function useDashboardData({ period, customStart, customEnd, query
     clearData,
     domains,
     filteredActivity,
-    filteredRequests,
     hourlyData,
     loading,
     message,
@@ -159,6 +211,7 @@ export default function useDashboardData({ period, customStart, customEnd, query
     range,
     refresh,
     requestBytes,
+    requestSummary,
     setMessage,
     setSettings,
     settings,

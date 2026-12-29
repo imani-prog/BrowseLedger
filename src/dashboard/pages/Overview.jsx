@@ -6,7 +6,7 @@ import { EmptyState, StatCard, NetworkPanel, TopWebsitesPanel } from "../compone
 
 export default function Overview({
   totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
-  domains, exportCsv, filteredRequests, theme
+  domains, exportCsv, requestSummary, theme
 }) {
   const chartColors = theme === "dark"
     ? { grid: "var(--color-slate-800)", axis: "var(--color-slate-400)", tooltipBackground: "var(--color-slate-800)", tooltipBorder: "var(--color-slate-700)", tooltipText: "var(--color-slate-100)", activeBar: "var(--color-emerald-400)" }
@@ -46,6 +46,6 @@ export default function Overview({
       </div>
     </section>
     <TopWebsitesPanel domains={domains} exportCsv={exportCsv} />
-    <NetworkPanel filteredRequests={filteredRequests} requestBytes={requestBytes} />
+    <NetworkPanel requestSummary={requestSummary} />
   </>;
 }

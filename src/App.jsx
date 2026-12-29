@@ -8,6 +8,7 @@ import TimeAnalytics from "./dashboard/pages/TimeAnalytics.jsx";
 import Websites from "./dashboard/pages/Websites.jsx";
 import { downloadCsv, downloadJson } from "./dashboard/utils/exports.js";
 import { dayKey } from "./dashboard/dashboardUtils.js";
+import { getRequestRecordsInRange } from "./lib/db.js";
 import useDashboardData from "./dashboard/hooks/useDashboardData.js";
 
 const DAY = 86400000;
@@ -28,7 +29,6 @@ export default function App() {
     clearData,
     domains,
     filteredActivity,
-    filteredRequests,
     hourlyData,
     loading,
     message,
@@ -36,6 +36,7 @@ export default function App() {
     range,
     refresh,
     requestBytes,
+    requestSummary,
     setMessage,
     setSettings,
     settings,
@@ -51,8 +52,13 @@ export default function App() {
     downloadCsv(domains, period);
   }
 
-  function exportJson(activityRecords, networkRecords, selectedPeriod) {
-    downloadJson(activityRecords, networkRecords, selectedPeriod);
+  async function exportJson(activityRecords, selectedPeriod) {
+    try {
+      const networkRecords = await getRequestRecordsInRange(range.start, range.end);
+      downloadJson(activityRecords, networkRecords, selectedPeriod);
+    } catch (error) {
+      setMessage(`Could not export JSON report: ${error.message}`);
+    }
   }
 
   const websiteProps = {
@@ -63,18 +69,18 @@ export default function App() {
   const pageViews = {
     overview: <Overview {...{
       totalSeconds, uniqueSites, totalVisits, requestBytes, chartData, hourlyData,
-      ...websiteProps, domains, filteredRequests, theme: settings.theme
+      ...websiteProps, domains, requestSummary, theme: settings.theme
     }} />,
     websites: <Websites {...websiteProps} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
-    network: <NetworkUsage filteredRequests={filteredRequests} requestBytes={requestBytes} theme={settings.theme} />,
+    network: <NetworkUsage rangeStart={range.start} rangeEnd={range.end} requestSummary={requestSummary} theme={settings.theme} />,
     ads: <AdsTrackers />,
     resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading browser resources…</div>}>
       <BrowserResources />
     </Suspense>,
     insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading insights…</div>}>
       <Insights {...{
-        exportCsv, exportJson, filteredActivity, filteredRequests,
+        exportCsv, exportJson, filteredActivity,
         previousActivity, period, rangeStart: range.start, rangeEnd: range.end
       }} />
     </Suspense>,

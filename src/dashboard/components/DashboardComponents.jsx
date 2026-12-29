@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Database, Download, Eye, Search
 } from "lucide-react";
-import { domainTitle, formatBytes, formatDuration, getLargestType } from "../dashboardUtils.js";
+import { domainTitle, formatBytes, formatDuration } from "../dashboardUtils.js";
 
 export function StatCard({ icon: Icon, label, value, note }) {
   return <div className="min-h-27.75 rounded-[10px] border border-slate-700 bg-slate-900 p-[15px_16px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
@@ -113,16 +113,17 @@ export function TopWebsitesPanel({ domains, exportCsv }) {
     <div className="mt-3 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
       <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {topSites.length} of {domains.length.toLocaleString()} websites</span>
     </div>
-  </section>;
+  </section>
 }
 
-export function NetworkPanel({ filteredRequests, requestBytes }) {
+export function NetworkPanel({ requestSummary }) {
+  const requestCount = requestSummary?.totalRequests || 0;
   return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white" id="network">
-    <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Network activity</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Requests observed by the extension</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600"><Database size={14} /> {filteredRequests.length} requests</span></div>
+    <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Network activity</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Requests observed by the extension</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600"><Database size={14} /> {requestCount.toLocaleString()} requests</span></div>
     <div className="mt-4.5 grid grid-cols-3 gap-3 max-[760px]:grid-cols-2">
-      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Known response bytes</span><strong className="text-base">{formatBytes(requestBytes)}</strong></div>
-      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Observed requests</span><strong className="text-base">{filteredRequests.length.toLocaleString()}</strong></div>
-      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Largest recorded resource type</span><strong className="text-base">{getLargestType(filteredRequests)}</strong></div>
+      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Known response bytes</span><strong className="text-base">{formatBytes(requestSummary?.totalBytes || 0)}</strong></div>
+      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Observed requests</span><strong className="text-base">{requestCount.toLocaleString()}</strong></div>
+      <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Largest recorded resource type</span><strong className="text-base">{requestSummary?.largestResourceType || "—"}</strong></div>
     </div>
     <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Network figures are estimates. Content-Length is often absent, compressed or cached transfers may not be represented, and request records do not equal total device data usage.</p>
   </section>

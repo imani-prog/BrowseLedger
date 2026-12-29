@@ -1,24 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Activity, Clock3, Download, ExternalLink, Globe2, Moon, Pause, Play, RefreshCw, Sun } from "lucide-react";
-import { getAllRecords, getSettings, saveSettings } from "../lib/db.js";
+import { getActivityRecordsInRange, getRequestsSummary, getSettings, saveSettings } from "../lib/db.js";
+import { filterActivityInRange } from "../dashboard/utils/activityRanges.js";
 import brandLogo from "../Assets/browseledger-logo.png";
 import "../index.css";
 
 function Popup() {
   const [activityRecords, setActivityRecords] = useState([]);
-  const [requestRecords, setRequestRecords] = useState([]);
+  const [requestSummary, setRequestSummary] = useState({ totalRequests: 0, totalBytes: 0 });
   const [settings, setSettings] = useState({ trackingEnabled: true, theme: "light" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [activity, requests, prefs] = await Promise.all([
-        getAllRecords("activity"), getAllRecords("requests"), getSettings()
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+      const [activity, summary, prefs] = await Promise.all([
+        getActivityRecordsInRange(todayStart, tomorrowStart),
+        getRequestsSummary(todayStart, tomorrowStart),
+        getSettings()
       ]);
       setActivityRecords(activity);
-      setRequestRecords(requests);
+      setRequestSummary(summary);
       setSettings(prefs);
       setError("");
     } catch (loadError) {
@@ -28,9 +34,34 @@ function Popup() {
     }
   }, []);
   useEffect(() => {
+    let timer = null;
+    const stopTimer = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const startTimer = () => {
+      stopTimer();
+      if (document.visibilityState === "visible") {
+        timer = setInterval(refresh, 15000);
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        refresh();
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    };
     refresh();
-    const timer = setInterval(refresh, 15000);
-    return () => clearInterval(timer);
+    startTimer();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      stopTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [refresh]);
   useEffect(() => {
     if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return undefined;
@@ -44,11 +75,12 @@ function Popup() {
   const today = new Date();
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const tomorrowStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).getTime();
-  const todayActivity = useMemo(() => activityRecords.map((item) => {
-    const start = Math.max(item.startedAt, todayStart);
-    const end = Math.min(item.endedAt, tomorrowStart);
-    return { ...item, todaySeconds: end > start ? Math.round((end - start) / 1000) : 0 };
-  }).filter((item) => item.todaySeconds > 0), [activityRecords, todayStart, tomorrowStart]);
+  const todayActivity = useMemo(
+    () => filterActivityInRange(activityRecords, todayStart, tomorrowStart)
+      .map((item) => ({ ...item, todaySeconds: item.durationSeconds }))
+      .filter((item) => item.todaySeconds > 0),
+    [activityRecords, todayStart, tomorrowStart]
+  );
   const seconds = todayActivity.reduce((sum, item) => sum + item.todaySeconds, 0);
   const topSite = useMemo(() => {
     const totals = new Map();
@@ -60,8 +92,8 @@ function Popup() {
     });
     return [...totals.values()].sort((a, b) => b.seconds - a.seconds)[0] || null;
   }, [todayActivity]);
-  const todayRequests = requestRecords.filter((item) => !item.error && item.startedAt >= todayStart && item.startedAt < tomorrowStart);
-  const responseBytes = todayRequests.reduce((sum, item) => sum + (item.bytes || 0), 0);
+  const todayRequestCount = requestSummary.totalRequests || 0;
+  const responseBytes = requestSummary.totalBytes || 0;
   const uniqueSites = new Set(todayActivity.map((item) => item.domain)).size;
   const dateLabel = today.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   async function toggle() {
@@ -91,7 +123,7 @@ function Popup() {
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Clock3 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Active time</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : durationLabel}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Globe2 size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Unique websites</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : uniqueSites.toLocaleString()}</strong></div>
       <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Activity size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Tracked intervals</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayActivity.length.toLocaleString()}</strong></div>
-      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Download size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Network requests</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayRequests.length.toLocaleString()}</strong></div>
+      <div className="grid min-w-0 gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-blue-700"><Download size={17} /><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Network requests</span><strong className="text-lg text-slate-100 group-data-[theme=light]:text-gray-800">{loading ? "…" : todayRequestCount.toLocaleString()}</strong></div>
     </div>
     <div className="mb-3 grid grid-cols-2 gap-2.5">
       <div className="flex min-w-0 flex-col gap-1.25 rounded-lg border border-slate-700 bg-slate-800 p-[8px_10px] group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50"><span className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">Top website by tracked time</span><strong className="overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-100 group-data-[theme=light]:text-gray-800" title={topSite?.domain || ""}>{loading ? "…" : topSite?.domain || "No activity yet"}</strong><small className="text-[11px] text-slate-400 group-data-[theme=light]:text-gray-500">{loading ? "Loading summary…" : topSite ? `${formatDuration(topSite.seconds)} today` : "No tracked website today"}</small></div>

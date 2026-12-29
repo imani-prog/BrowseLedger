@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { EmptyState, StatCard, WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes, getRequestDomain } from "../dashboardUtils.js";
+import { getRequestsPage } from "../../lib/db.js";
 
 function getRequestPath(url) {
   try {
@@ -23,91 +24,72 @@ function getResponseStatusClass(status) {
   return "bg-slate-800 text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600";
 }
 
-export default function NetworkUsage({ filteredRequests, requestBytes, theme }) {
+export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, theme }) {
   const [requestQuery, setRequestQuery] = useState("");
   const [requestSort, setRequestSort] = useState("recent");
   const [requestPageSize, setRequestPageSize] = useState(10);
   const [requestPage, setRequestPage] = useState(1);
+  const [requestPageData, setRequestPageData] = useState({
+    records: [], totalCount: 0, page: 1, pageSize: 10, pageCount: 1
+  });
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageError, setPageError] = useState("");
   const chartColors = theme === "dark"
     ? { grid: "var(--color-slate-800)", axis: "var(--color-slate-400)", tooltipBackground: "var(--color-slate-800)", tooltipBorder: "var(--color-slate-700)", tooltipText: "var(--color-slate-100)" }
     : { grid: "var(--color-gray-200)", axis: "var(--color-gray-500)", tooltipBackground: "var(--color-white)", tooltipBorder: "var(--color-gray-300)", tooltipText: "var(--color-gray-800)" };
 
-  const knownSizeRequests = filteredRequests.filter((request) => request.bytes > 0).length;
-  const sizeCoverage = filteredRequests.length ? (knownSizeRequests / filteredRequests.length) * 100 : 0;
-  const clientErrors = filteredRequests.filter((request) => request.statusCode >= 400 && request.statusCode < 500).length;
-  const serverErrors = filteredRequests.filter((request) => request.statusCode >= 500 && request.statusCode < 600).length;
+  const totalRequests = requestSummary?.totalRequests || 0;
+  const requestBytes = requestSummary?.totalBytes || 0;
+  const knownSizeRequests = requestSummary?.knownSizeRequests || 0;
+  const sizeCoverage = totalRequests ? (knownSizeRequests / totalRequests) * 100 : 0;
+  const clientErrors = requestSummary?.clientErrorRequests || 0;
+  const serverErrors = requestSummary?.serverErrorRequests || 0;
   const errorResponses = clientErrors + serverErrors;
-
-  const dailyTraffic = useMemo(() => {
-    const totals = new Map();
-    filteredRequests.forEach((request) => {
-      const date = new Date(request.startedAt);
-      const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-      const item = totals.get(key) || {
-        date: date.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-        bytes: 0
-      };
-      item.bytes += request.bytes || 0;
-      totals.set(key, item);
-    });
-    return [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, item]) => item);
-  }, [filteredRequests]);
-
-  const websiteTraffic = useMemo(() => {
-    const totals = new Map();
-    filteredRequests.forEach((request) => {
-      const domain = getRequestDomain(request.url);
-      const item = totals.get(domain) || {
-        domain,
-        url: request.url,
-        bytes: 0,
-        requests: 0,
-        knownSizeRequests: 0
-      };
-      item.bytes += request.bytes || 0;
-      item.requests += 1;
-      if (request.bytes > 0) item.knownSizeRequests += 1;
-      totals.set(domain, item);
-    });
-    return [...totals.values()].sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
-  }, [filteredRequests]);
-
-  const resourceTypes = useMemo(() => {
-    const totals = new Map();
-    filteredRequests.forEach((request) => {
-      const resourceType = request.resourceType || "other";
-      const item = totals.get(resourceType) || { resourceType, bytes: 0, requests: 0 };
-      item.bytes += request.bytes || 0;
-      item.requests += 1;
-      totals.set(resourceType, item);
-    });
-    return [...totals.values()].sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
-  }, [filteredRequests]);
-
-  const matchingRequests = useMemo(() => {
-    const normalizedQuery = requestQuery.trim().toLowerCase();
-    return filteredRequests
-      .filter((request) => !normalizedQuery || `${request.url || ""} ${request.resourceType || ""} ${request.statusCode || ""}`.toLowerCase().includes(normalizedQuery))
-      .sort((a, b) => {
-        if (requestSort === "largest") return (b.bytes || 0) - (a.bytes || 0) || b.startedAt - a.startedAt;
-        if (requestSort === "errors") return Number(b.statusCode >= 400) - Number(a.statusCode >= 400) || b.startedAt - a.startedAt;
-        return b.startedAt - a.startedAt;
-      });
-  }, [filteredRequests, requestQuery, requestSort]);
-  const pageCount = Math.max(1, Math.ceil(matchingRequests.length / requestPageSize));
-  const currentPage = Math.min(requestPage, pageCount);
-  const visibleRequests = matchingRequests.slice((currentPage - 1) * requestPageSize, currentPage * requestPageSize);
-  const firstRequest = matchingRequests.length ? (currentPage - 1) * requestPageSize + 1 : 0;
-  const lastRequest = Math.min(currentPage * requestPageSize, matchingRequests.length);
+  const dailyTraffic = requestSummary?.dailyTraffic || [];
+  const websiteTraffic = requestSummary?.topWebsites || [];
+  const websiteCount = requestSummary?.websiteCount || 0;
+  const resourceTypes = requestSummary?.resourceTypes || [];
 
   useEffect(() => {
-    setRequestPage((page) => Math.min(page, pageCount));
-  }, [pageCount]);
+    setRequestPage(1);
+  }, [rangeStart, rangeEnd]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPageLoading(true);
+    setPageError("");
+    getRequestsPage({
+      rangeStart,
+      rangeEnd,
+      query: requestQuery,
+      sort: requestSort,
+      page: requestPage,
+      pageSize: requestPageSize
+    }).then((result) => {
+      if (cancelled) return;
+      setRequestPageData(result);
+      if (result.page !== requestPage) setRequestPage(result.page);
+    }).catch((error) => {
+      if (cancelled) return;
+      setRequestPageData({ records: [], totalCount: 0, page: 1, pageSize: requestPageSize, pageCount: 1 });
+      setPageError(`Could not load requests: ${error.message}`);
+    }).finally(() => {
+      if (!cancelled) setPageLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [rangeStart, rangeEnd, requestQuery, requestSort, requestPage, requestPageSize, requestSummary]);
+
+  const matchingCount = requestPageData.totalCount;
+  const pageCount = requestPageData.pageCount;
+  const currentPage = requestPageData.page;
+  const visibleRequests = requestPageData.records;
+  const firstRequest = matchingCount ? (currentPage - 1) * requestPageSize + 1 : 0;
+  const lastRequest = Math.min(currentPage * requestPageSize, matchingCount);
 
   return <>
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
       <StatCard icon={Database} label="Estimated response data" value={formatBytes(requestBytes)} note="Partial Content-Length estimate" />
-      <StatCard icon={Wifi} label="Observed requests" value={filteredRequests.length.toLocaleString()} note="HTTP(S) requests in this range" />
+      <StatCard icon={Wifi} label="Observed requests" value={totalRequests.toLocaleString()} note="HTTP(S) requests in this range" />
       <StatCard icon={Globe2} label="Requests with size" value={knownSizeRequests.toLocaleString()} note={`${sizeCoverage.toFixed(1)}% with a non-zero size`} />
       <StatCard icon={ShieldAlert} label="HTTP error responses" value={errorResponses.toLocaleString()} note={`${clientErrors.toLocaleString()} client · ${serverErrors.toLocaleString()} server`} />
     </section>
@@ -145,7 +127,7 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
     </section>
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top websites by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteTraffic.length.toLocaleString()} websites</span></div>
+      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top websites by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteCount.toLocaleString()} websites</span></div>
       {websiteTraffic.length ? <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
           <thead><tr>{["WEBSITE", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
@@ -162,8 +144,9 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
         <div><h2 className="m-0 text-base font-bold">Recent requests</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Inspect observed HTTP(S) request details in this range</p></div>
-        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Database size={14} /> {matchingRequests.length.toLocaleString()} requests</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Database size={14} /> {matchingCount.toLocaleString()} requests</span>
       </div>
+      {pageError && <p className="mt-3 mb-0 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-xs text-red-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-700" role="alert">{pageError}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
         <label className="flex w-72 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">
           <Search size={16} />
@@ -199,10 +182,10 @@ export default function NetworkUsage({ filteredRequests, requestBytes, theme }) 
             </tr>;
           })}</tbody>
         </table>
-        {!matchingRequests.length && <EmptyState text={filteredRequests.length ? "No requests match your search." : "No network requests recorded for this range."} />}
+        {!pageLoading && !visibleRequests.length && <EmptyState text={totalRequests ? "No requests match your search." : "No network requests recorded for this range."} />}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
-        <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstRequest}–{lastRequest} of {matchingRequests.length.toLocaleString()} requests</span>
+        <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstRequest}–{lastRequest} of {matchingCount.toLocaleString()} requests</span>
         <div className="flex items-center gap-2">
           <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
           <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous request page" disabled={currentPage <= 1} onClick={() => setRequestPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
