@@ -3,11 +3,13 @@ import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 import {
-  ChevronLeft, ChevronRight, Database, Globe2, Search, ShieldAlert, Wifi
+  ChevronLeft, ChevronRight, Database, Download, Globe2, Search, ShieldAlert, Wifi, X
 } from "lucide-react";
 import { EmptyState, StatCard, WebsiteFavicon } from "../components/DashboardComponents.jsx";
-import { formatBytes, getRequestDomain } from "../dashboardUtils.js";
-import { getRequestsPage } from "../../lib/db.js";
+import { formatBytes } from "../dashboardUtils.js";
+import { describeRequestAttribution } from "../../lib/requestAttribution.js";
+import { getPageRequestBreakdown, getRequestsPage, getRequestRecordsInRange } from "../../lib/db.js";
+import { downloadNetworkCsv } from "../utils/exports.js";
 
 function getRequestPath(url) {
   try {
@@ -24,9 +26,27 @@ function getResponseStatusClass(status) {
   return "bg-slate-800 text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600";
 }
 
-export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, theme }) {
+function getPartyClass(party) {
+  if (party === "first-party") return "bg-emerald-950 text-emerald-300 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-700";
+  if (party === "third-party") return "bg-amber-950 text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700";
+  return "bg-slate-800 text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600";
+}
+
+function getPartyLabel(party) {
+  if (party === "first-party") return "First-party";
+  if (party === "third-party") return "Third-party";
+  return "Unknown";
+}
+
+function percentOf(part, total) {
+  return total ? `${((part / total) * 100).toFixed(1)}%` : "0%";
+}
+
+export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSummary, theme }) {
   const [requestQuery, setRequestQuery] = useState("");
   const [requestSort, setRequestSort] = useState("recent");
+  const [partyFilter, setPartyFilter] = useState("all");
+  const [pageFilter, setPageFilter] = useState("all");
   const [requestPageSize, setRequestPageSize] = useState(10);
   const [requestPage, setRequestPage] = useState(1);
   const [requestPageData, setRequestPageData] = useState({
@@ -34,6 +54,11 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
   });
   const [pageLoading, setPageLoading] = useState(false);
   const [pageError, setPageError] = useState("");
+  const [pageBreakdown, setPageBreakdown] = useState(null);
+  const [breakdownLoading, setBreakdownLoading] = useState(false);
+  const [breakdownError, setBreakdownError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const chartColors = theme === "dark"
     ? { grid: "var(--color-slate-800)", axis: "var(--color-slate-400)", tooltipBackground: "var(--color-slate-800)", tooltipBorder: "var(--color-slate-700)", tooltipText: "var(--color-slate-100)" }
     : { grid: "var(--color-gray-200)", axis: "var(--color-gray-500)", tooltipBackground: "var(--color-white)", tooltipBorder: "var(--color-gray-300)", tooltipText: "var(--color-gray-800)" };
@@ -49,9 +74,24 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
   const websiteTraffic = requestSummary?.topWebsites || [];
   const websiteCount = requestSummary?.websiteCount || 0;
   const resourceTypes = requestSummary?.resourceTypes || [];
+  const firstPartyRequests = requestSummary?.firstPartyRequests || 0;
+  const firstPartyBytes = requestSummary?.firstPartyBytes || 0;
+  const thirdPartyRequests = requestSummary?.thirdPartyRequests || 0;
+  const thirdPartyBytes = requestSummary?.thirdPartyBytes || 0;
+  const unknownPartyRequests = requestSummary?.unknownPartyRequests || 0;
+  const unknownPartyBytes = requestSummary?.unknownPartyBytes || 0;
+  const topPages = requestSummary?.topPages || [];
+  const pageCount = requestSummary?.pageCount || 0;
+  const pageDomains = requestSummary?.pageDomains || [];
+  const pageOptions = pageFilter !== "all" && !pageDomains.includes(pageFilter)
+    ? [pageFilter, ...pageDomains]
+    : pageDomains;
 
   useEffect(() => {
     setRequestPage(1);
+    setPartyFilter("all");
+    setPageFilter("all");
+    setExportError("");
   }, [rangeStart, rangeEnd]);
 
   useEffect(() => {
@@ -64,7 +104,9 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
       query: requestQuery,
       sort: requestSort,
       page: requestPage,
-      pageSize: requestPageSize
+      pageSize: requestPageSize,
+      party: partyFilter,
+      pageDomain: pageFilter === "all" ? "" : pageFilter
     }).then((result) => {
       if (cancelled) return;
       setRequestPageData(result);
@@ -77,14 +119,57 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
       if (!cancelled) setPageLoading(false);
     });
     return () => { cancelled = true; };
-  }, [rangeStart, rangeEnd, requestQuery, requestSort, requestPage, requestPageSize, requestSummary]);
+  }, [rangeStart, rangeEnd, requestQuery, requestSort, requestPage, requestPageSize, partyFilter, pageFilter, requestSummary]);
+
+  useEffect(() => {
+    if (pageFilter === "all") {
+      setPageBreakdown(null);
+      setBreakdownError("");
+      setBreakdownLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setBreakdownLoading(true);
+    setBreakdownError("");
+    getPageRequestBreakdown({ rangeStart, rangeEnd, pageDomain: pageFilter })
+      .then((result) => {
+        if (!cancelled) setPageBreakdown(result);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setPageBreakdown(null);
+        setBreakdownError(`Could not load page breakdown: ${error.message}`);
+      })
+      .finally(() => {
+        if (!cancelled) setBreakdownLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [rangeStart, rangeEnd, pageFilter, requestSummary]);
 
   const matchingCount = requestPageData.totalCount;
-  const pageCount = requestPageData.pageCount;
   const currentPage = requestPageData.page;
   const visibleRequests = requestPageData.records;
   const firstRequest = matchingCount ? (currentPage - 1) * requestPageSize + 1 : 0;
   const lastRequest = Math.min(currentPage * requestPageSize, matchingCount);
+
+  function togglePageFilter(pageDomain) {
+    setPageFilter((current) => current === pageDomain ? "all" : pageDomain);
+    setRequestPage(1);
+  }
+
+  async function exportNetworkCsv() {
+    if (exporting) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      const records = await getRequestRecordsInRange(rangeStart, rangeEnd);
+      downloadNetworkCsv(records, period || "range");
+    } catch (error) {
+      setExportError(`Could not export network CSV: ${error.message}`);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return <>
     <section className="mb-4.25 grid grid-cols-4 gap-3.25 max-[1050px]:grid-cols-2">
@@ -92,6 +177,24 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
       <StatCard icon={Wifi} label="Observed requests" value={totalRequests.toLocaleString()} note="HTTP(S) requests in this range" />
       <StatCard icon={Globe2} label="Requests with size" value={knownSizeRequests.toLocaleString()} note={`${sizeCoverage.toFixed(1)}% with a non-zero size`} />
       <StatCard icon={ShieldAlert} label="HTTP error responses" value={errorResponses.toLocaleString()} note={`${clientErrors.toLocaleString()} client · ${serverErrors.toLocaleString()} server`} />
+    </section>
+
+    <section className="mb-3.75 grid grid-cols-3 gap-3.25 max-[1050px]:grid-cols-1" aria-label="Request party breakdown">
+      <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+        <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">First-party requests</span><span className="rounded bg-emerald-950 px-1.5 py-0.75 text-[11px] font-semibold text-emerald-300 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-700">{percentOf(firstPartyRequests, totalRequests)}</span></div>
+        <strong className="mt-1.5 block text-lg">{firstPartyRequests.toLocaleString()}</strong>
+        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(firstPartyBytes)} known data · requested from the page's own domain</p>
+      </div>
+      <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+        <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">Third-party requests</span><span className="rounded bg-amber-950 px-1.5 py-0.75 text-[11px] font-semibold text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700">{percentOf(thirdPartyRequests, totalRequests)}</span></div>
+        <strong className="mt-1.5 block text-lg">{thirdPartyRequests.toLocaleString()}</strong>
+        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(thirdPartyBytes)} known data · requested from another domain by a page</p>
+      </div>
+      <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+        <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-slate-400 group-data-[theme=light]:text-gray-500">Unattributed requests</span><span className="rounded bg-slate-800 px-1.5 py-0.75 text-[11px] font-semibold text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">{percentOf(unknownPartyRequests, totalRequests)}</span></div>
+        <strong className="mt-1.5 block text-lg">{unknownPartyRequests.toLocaleString()}</strong>
+        <p className="mt-1 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{formatBytes(unknownPartyBytes)} known data · no page context (often older records)</p>
+      </div>
     </section>
 
     <section className="mb-3.75 grid grid-cols-[1.4fr_1fr] gap-3.5 max-[760px]:grid-cols-1">
@@ -127,10 +230,82 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
     </section>
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
-      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top websites by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteCount.toLocaleString()} websites</span></div>
+      <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
+        <div><h2 className="m-0 text-base font-bold">Requests by page</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Pages that loaded network resources, with first-party and third-party breakdowns</p></div>
+        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Globe2 size={14} /> {pageCount.toLocaleString()} pages with page context</span>
+      </div>
+      {topPages.length ? <div className="mt-3.5 max-h-96 overflow-auto">
+        <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
+          <thead><tr>{["PAGE", "REQUESTS", "KNOWN DATA", "FIRST-PARTY", "THIRD-PARTY", ""].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <tbody>{topPages.map((page) => {
+            const selected = pageFilter === page.pageDomain;
+            return <tr key={page.pageDomain} className={selected ? "bg-slate-800/60 group-data-[theme=light]:bg-indigo-50/60" : ""}>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">
+                <div className="flex min-w-0 items-center gap-2"><WebsiteFavicon domain={page.pageDomain} pageUrl={page.pageUrl} /><div className="min-w-0"><div className="max-w-72 truncate font-medium" title={page.pageUrl || page.pageDomain}>{page.pageDomain}</div><div className="max-w-72 truncate text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500" title={page.pageUrl || ""}>{getRequestPath(page.pageUrl || page.pageDomain)}</div></div></div>
+              </td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{page.requests.toLocaleString()}</td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatBytes(page.bytes)}</td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{page.firstPartyRequests.toLocaleString()} <span className="text-slate-600 group-data-[theme=light]:text-gray-400">· {formatBytes(page.firstPartyBytes)}</span></td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{page.thirdPartyRequests.toLocaleString()} <span className="text-slate-600 group-data-[theme=light]:text-gray-400">· {formatBytes(page.thirdPartyBytes)}</span></td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-right group-data-[theme=light]:border-gray-100">
+                <button className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold ${selected ? "border-indigo-500 bg-indigo-950 text-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-700" : "border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100"}`} onClick={() => togglePageFilter(page.pageDomain)}>{selected ? <><X size={13} /> Clear</> : "Drill down"}</button>
+              </td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div> : <EmptyState text="Page attribution will appear after new requests include document or tab context." />}
+
+      {pageFilter !== "all" && <div className="mt-4 border-t border-slate-800 pt-4 group-data-[theme=light]:border-gray-200">
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
+          <div><h3 className="m-0 text-[15px] font-bold">Requests loaded by {pageFilter}</h3><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Request domains and resource types observed while this page was the document context</p></div>
+          <button className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" onClick={() => setPageFilter("all")}><X size={13} /> Close drilldown</button>
+        </div>
+        {breakdownError && <p className="mt-3 mb-0 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-xs text-red-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-700" role="alert">{breakdownError}</p>}
+        {breakdownLoading && !pageBreakdown && <p className="mt-3 mb-0 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Loading page breakdown…</p>}
+        {pageBreakdown && <div className="mt-3.5">
+          <div className="grid grid-cols-4 gap-2.5 max-[760px]:grid-cols-2">
+            <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Requests</span><strong className="text-base">{pageBreakdown.requests.toLocaleString()}</strong></div>
+            <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Known data</span><strong className="text-base">{formatBytes(pageBreakdown.bytes)}</strong></div>
+            <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">First-party</span><strong className="text-base">{pageBreakdown.firstPartyRequests.toLocaleString()} <span className="text-xs font-normal text-slate-500 group-data-[theme=light]:text-gray-500">· {formatBytes(pageBreakdown.firstPartyBytes)}</span></strong></div>
+            <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100"><span className="mb-1 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Third-party</span><strong className="text-base">{pageBreakdown.thirdPartyRequests.toLocaleString()} <span className="text-xs font-normal text-slate-500 group-data-[theme=light]:text-gray-500">· {formatBytes(pageBreakdown.thirdPartyBytes)}</span></strong></div>
+          </div>
+          <div className="mt-3.5 grid grid-cols-2 gap-3.5 max-[900px]:grid-cols-1">
+            <div className="min-w-0 rounded-lg border border-slate-800 p-3 group-data-[theme=light]:border-gray-200">
+              <div className="flex items-center justify-between gap-2"><h4 className="m-0 text-[13px] font-bold">Third-party domains</h4><span className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{pageBreakdown.thirdPartyDomainCount} of {pageBreakdown.domainCount} domains</span></div>
+              {pageBreakdown.thirdPartyDomains.length ? <div className="mt-2 max-h-64 overflow-auto">
+                <table className="w-full border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+                  <thead><tr>{["DOMAIN", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+                  <tbody>{pageBreakdown.thirdPartyDomains.map((domain) => <tr key={domain.domain}>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="flex items-center gap-2"><WebsiteFavicon domain={domain.domain} pageUrl={domain.url} /><span>{domain.domain}</span></div></td>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{domain.requests.toLocaleString()}</td>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{formatBytes(domain.bytes)}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div> : <EmptyState text="This page loaded only first-party requests in this range." />}
+            </div>
+            <div className="min-w-0 rounded-lg border border-slate-800 p-3 group-data-[theme=light]:border-gray-200">
+              <div className="flex items-center justify-between gap-2"><h4 className="m-0 text-[13px] font-bold">Resource types</h4><span className="text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{pageBreakdown.resourceTypes.length} types</span></div>
+              {pageBreakdown.resourceTypes.length ? <div className="mt-2 max-h-64 overflow-auto">
+                <table className="w-full border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+                  <thead><tr>{["TYPE", "REQUESTS", "DATA"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2 py-2 text-[11px] font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+                  <tbody>{pageBreakdown.resourceTypes.map((item) => <tr key={item.resourceType}>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{item.resourceType}</td>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{item.requests.toLocaleString()}</td>
+                    <td className="border-b border-slate-800 px-2 py-2 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{formatBytes(item.bytes)}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div> : <EmptyState text="No resource type data for this page." />}
+            </div>
+          </div>
+        </div>}
+      </div>}
+    </section>
+
+    <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
+      <div className="flex items-start justify-between gap-2.5"><div><h2 className="m-0 text-base font-bold">Top request domains by response data</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Top 10 request domains ranked by available response-size estimates</p></div><span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">Showing {Math.min(websiteTraffic.length, 10)} of {websiteCount.toLocaleString()} websites</span></div>
       {websiteTraffic.length ? <div className="mt-3.5 max-h-96 overflow-auto">
         <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["WEBSITE", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+          <thead><tr>{["REQUEST DOMAIN", "KNOWN DATA", "REQUESTS", "SIZED RESPONSES"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
           <tbody>{websiteTraffic.slice(0, 10).map((item) => <tr key={item.domain}>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700"><div className="flex items-center gap-2"><WebsiteFavicon domain={item.domain} pageUrl={item.url} /><span>{item.domain}</span></div></td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatBytes(item.bytes)}</td>
@@ -143,16 +318,31 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
       <div className="flex items-start justify-between gap-2.5 max-[760px]:flex-col">
-        <div><h2 className="m-0 text-base font-bold">Recent requests</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Inspect observed HTTP(S) request details in this range</p></div>
-        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Database size={14} /> {matchingCount.toLocaleString()} requests</span>
+        <div><h2 className="m-0 text-base font-bold">Recent requests</h2><p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Inspect observed HTTP(S) requests, their page context, and party attribution</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[7px] border border-slate-700 bg-slate-800 px-2.5 py-1.75 text-xs font-[650] text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" disabled={exporting || !totalRequests} onClick={exportNetworkCsv}><Download size={14} /> {exporting ? "Exporting…" : "Export network CSV"}</button>
+          <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><Database size={14} /> {matchingCount.toLocaleString()} requests</span>
+        </div>
       </div>
+      {exportError && <p className="mt-3 mb-0 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-xs text-red-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-700" role="alert">{exportError}</p>}
       {pageError && <p className="mt-3 mb-0 rounded-[7px] border border-rose-900 bg-rose-950 px-2.75 py-2.25 text-xs text-red-200 group-data-[theme=light]:border-red-200 group-data-[theme=light]:bg-red-50 group-data-[theme=light]:text-red-700" role="alert">{pageError}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
         <label className="flex w-72 items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-2 text-slate-400 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">
           <Search size={16} />
-          <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search network requests" placeholder="Search URL, type or status…" value={requestQuery} onChange={(event) => { setRequestQuery(event.target.value); setRequestPage(1); }} />
+          <input className="w-full border-0 bg-transparent text-[13px] text-slate-100 outline-none placeholder:text-slate-500 group-data-[theme=light]:text-gray-800 group-data-[theme=light]:placeholder:text-gray-400" aria-label="Search network requests" placeholder="Search URL, page, type or status…" value={requestQuery} onChange={(event) => { setRequestQuery(event.target.value); setRequestPage(1); }} />
         </label>
         <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Party
+            <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={partyFilter} onChange={(event) => { setPartyFilter(event.target.value); setRequestPage(1); }}>
+              <option value="all">All requests</option><option value="first-party">First-party</option><option value="third-party">Third-party</option><option value="unknown">Unknown / legacy</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page
+            <select className="max-w-52 rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageFilter} onChange={(event) => { setPageFilter(event.target.value); setRequestPage(1); }}>
+              <option value="all">All pages</option>
+              {pageOptions.map((domain) => <option key={domain} value={domain}>{domain}</option>)}
+            </select>
+          </label>
           <label className="flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Sort
             <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={requestSort} onChange={(event) => { setRequestSort(event.target.value); setRequestPage(1); }}>
               <option value="recent">Most recent</option><option value="largest">Largest response</option><option value="errors">HTTP errors first</option>
@@ -166,15 +356,24 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
         </div>
       </div>
       <div className="mt-3.5 max-h-96 overflow-auto">
-        <table className="w-full min-w-212.5 border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
-          <thead><tr>{["REQUEST", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">{heading}</th>)}</tr></thead>
+        <table className="w-full min-w-275 border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
+          <thead><tr>{["REQUEST", "PAGE", "PARTY", "RESOURCE", "STATUS", "RESPONSE DATA", "TIME"].map((heading) => <th key={heading} className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-slate-500">{heading}</th>)}</tr></thead>
           <tbody>{visibleRequests.map((request, index) => {
-            const domain = getRequestDomain(request.url);
+            const attribution = describeRequestAttribution(request);
+            const domain = attribution.requestDomain;
             const status = Number(request.statusCode) || 0;
+            const pageTitle = `${attribution.pageUrl || "No page metadata"}${request.tabId !== null && request.tabId !== undefined ? ` · tab ${request.tabId}` : ""}${request.frameId !== null && request.frameId !== undefined ? ` · frame ${request.frameId}` : ""}`;
             return <tr key={request.id || `${request.startedAt}-${request.url}-${index}`}>
               <td className="max-w-0 border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">
                 <div className="flex min-w-0 items-center gap-2"><WebsiteFavicon domain={domain} pageUrl={request.url} /><div className="min-w-0"><div className="truncate font-medium" title={`${domain}${getRequestPath(request.url)}`}>{domain}</div><div className="truncate text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{getRequestPath(request.url)}</div></div></div>
               </td>
+              <td className="max-w-0 border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">
+                <div className="min-w-0" title={pageTitle}>
+                  <div className="max-w-64 truncate font-medium">{attribution.pageDomain || "Unknown page"}</div>
+                  <div className="max-w-64 truncate text-[11px] text-slate-500 group-data-[theme=light]:text-gray-500">{attribution.pageUrl ? getRequestPath(attribution.pageUrl) : "Legacy or unattributed request"}</div>
+                </div>
+              </td>
+              <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] group-data-[theme=light]:border-gray-100"><span className={`rounded px-1.5 py-0.75 text-[11px] font-semibold ${getPartyClass(attribution.party)}`}>{getPartyLabel(attribution.party)}</span></td>
               <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{request.resourceType || "other"}</td>
               <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] group-data-[theme=light]:border-gray-100"><span className={`rounded px-1.5 py-0.75 text-[11px] font-semibold ${getResponseStatusClass(status)}`}>{status || "—"}</span></td>
               <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{formatBytes(request.bytes || 0)}</td>
@@ -182,17 +381,18 @@ export default function NetworkUsage({ rangeStart, rangeEnd, requestSummary, the
             </tr>;
           })}</tbody>
         </table>
-        {!pageLoading && !visibleRequests.length && <EmptyState text={totalRequests ? "No requests match your search." : "No network requests recorded for this range."} />}
+        {!pageLoading && !visibleRequests.length && <EmptyState text={totalRequests ? "No requests match your search or filters." : "No network requests recorded for this range."} />}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
         <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstRequest}–{lastRequest} of {matchingCount.toLocaleString()} requests</span>
         <div className="flex items-center gap-2">
-          <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
+          <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {requestPageData.pageCount}</span>
           <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous request page" disabled={currentPage <= 1} onClick={() => setRequestPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
-          <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next request page" disabled={currentPage >= pageCount} onClick={() => setRequestPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
+          <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next request page" disabled={currentPage >= requestPageData.pageCount} onClick={() => setRequestPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
         </div>
       </div>
       <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Response-size figures use available Content-Length values. They do not include all uploads, cached or streamed transfers, other apps, or data without an exposed size; they are not a total internet-usage meter.</p>
+      <p className="mt-2 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">Request page attribution uses the document URL, tab URL fallback, and request initiator recorded by the browser. Legacy records, some cached or service-worker requests, and browser-initiated requests may have no page context and appear as unknown.</p>
     </section>
   </>;
 }

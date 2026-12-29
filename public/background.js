@@ -25,7 +25,9 @@ const REQUEST_START_PRUNE_INTERVAL_MS = 60 * 1000;
 const REQUEST_BATCH_SIZE = 100;
 const MAX_PENDING_REQUEST_RECORDS = 1000;
 const REQUEST_FLUSH_DELAY_MS = 250;
+const MAX_TAB_URL_ENTRIES = 500;
 const requestStartTimes = new Map();
+const tabUrls = new Map();
 let lastRequestStartPruneAt = 0;
 let cachedSettings = null;
 let settingsLoadPromise = null;
@@ -148,6 +150,20 @@ function takeRequestStart(requestId) {
   requestStartTimes.delete(requestId);
   if (!request || Date.now() - request.startedAt > REQUEST_START_TTL_MS) return null;
   return request;
+}
+
+function rememberTabUrl(tabId, url) {
+  if (!Number.isInteger(tabId) || tabId < 0 || typeof url !== "string" || !url) return;
+  tabUrls.delete(tabId);
+  tabUrls.set(tabId, url);
+  while (tabUrls.size > MAX_TAB_URL_ENTRIES) {
+    tabUrls.delete(tabUrls.keys().next().value);
+  }
+}
+
+function getTabUrl(tabId) {
+  if (!Number.isInteger(tabId) || tabId < 0) return null;
+  return tabUrls.get(tabId) || null;
 }
 
 async function writeRequestBatch(batch) {
@@ -401,6 +417,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  tabUrls.delete(tabId);
   queueSessionOperation(async () => {
     const session = await getSession();
     if (session && session.tabId === tabId) {
@@ -469,6 +486,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   queueSessionOperation(async () => {
     requestGeneration += 1;
     requestStartTimes.clear();
+    tabUrls.clear();
     await discardPendingRequests();
     await chrome.storage.session.remove(SESSION_KEY);
     await clearAllRecords();
@@ -507,6 +525,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 chrome.webRequest.onBeforeRequest.addListener((details) => {
+  if (details.type === "main_frame" && ["http://", "https://"].some((prefix) => details.url.startsWith(prefix))) {
+    rememberTabUrl(details.tabId, details.url);
+  }
   rememberRequestStart(details.requestId, details.timeStamp || Date.now(), requestGeneration);
 }, { urls: ["http://*/*", "https://*/*"] });
 
@@ -527,6 +548,7 @@ chrome.webRequest.onCompleted.addListener((details) => {
   const contentLength = details.responseHeaders?.find((header) => header.name?.toLowerCase() === "content-length")?.value;
   const parsedBytes = Number.parseInt(contentLength || "", 10);
   const bytes = Number.isSafeInteger(parsedBytes) && parsedBytes > 0 ? parsedBytes : 0;
+  const tabId = Number.isInteger(details.tabId) && details.tabId >= 0 ? details.tabId : null;
   const record = {
     domain,
     url: details.url,
@@ -535,7 +557,13 @@ chrome.webRequest.onCompleted.addListener((details) => {
     bytes,
     durationMs: request ? Math.max(0, completedAt - request.startedAt) : null,
     resourceType: details.type || "other",
-    statusCode: details.statusCode
+    statusCode: details.statusCode,
+    tabId,
+    frameId: Number.isInteger(details.frameId) ? details.frameId : null,
+    parentFrameId: Number.isInteger(details.parentFrameId) ? details.parentFrameId : null,
+    initiator: typeof details.initiator === "string" && details.initiator ? details.initiator : null,
+    documentUrl: typeof details.documentUrl === "string" && details.documentUrl ? details.documentUrl : null,
+    tabUrl: getTabUrl(tabId)
   };
   getSettings().then((settings) => {
     if (generation !== requestGeneration) return;

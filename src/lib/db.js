@@ -1,3 +1,5 @@
+import { describeRequestAttribution, normalizeRequestDomain } from "./requestAttribution.js";
+
 const DB_NAME = "browseledger";
 const DB_VERSION = 1;
 const SETTINGS_KEY = "browseledgerSettings";
@@ -62,14 +64,6 @@ export function buildDailyTraffic(dailyTotals, rangeStart, rangeEnd) {
       date: new Date(dayStart).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
       bytes
     }));
-}
-
-function getRequestDomain(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "Unknown";
-  }
 }
 
 export function openDatabase() {
@@ -149,20 +143,123 @@ function createRequestSummaryAccumulator() {
     knownSizeRequests: 0,
     clientErrorRequests: 0,
     serverErrorRequests: 0,
+    firstPartyRequests: 0,
+    firstPartyBytes: 0,
+    thirdPartyRequests: 0,
+    thirdPartyBytes: 0,
+    unknownPartyRequests: 0,
+    unknownPartyBytes: 0,
     daily: new Map(),
     websites: new Map(),
+    pages: new Map(),
     resourceTypes: new Map()
   };
 }
 
-function accumulateRequestSummary(accumulator, record) {
-  if (!record || record.error) return;
+function createPageAccumulator(pageDomain, pageUrl = null) {
+  return {
+    pageDomain,
+    pageUrl,
+    bytes: 0,
+    requests: 0,
+    knownSizeRequests: 0,
+    firstPartyRequests: 0,
+    firstPartyBytes: 0,
+    thirdPartyRequests: 0,
+    thirdPartyBytes: 0,
+    unknownPartyRequests: 0,
+    unknownPartyBytes: 0,
+    domains: new Map(),
+    resourceTypes: new Map()
+  };
+}
+
+function addPartyTotals(target, party, bytes) {
+  if (party === "first-party") {
+    target.firstPartyRequests += 1;
+    target.firstPartyBytes += bytes;
+  } else if (party === "third-party") {
+    target.thirdPartyRequests += 1;
+    target.thirdPartyBytes += bytes;
+  } else {
+    target.unknownPartyRequests += 1;
+    target.unknownPartyBytes += bytes;
+  }
+}
+
+function normalizeRequestRecord(record) {
+  if (!record || record.error) return null;
   const startedAt = Number(record.startedAt);
-  if (!Number.isFinite(startedAt)) return;
+  if (!Number.isFinite(startedAt)) return null;
   const numericBytes = Number(record.bytes);
   const bytes = Number.isFinite(numericBytes) && numericBytes > 0 ? numericBytes : 0;
-  const statusCode = Number(record.statusCode) || 0;
-  const resourceType = record.resourceType || "other";
+  return {
+    startedAt,
+    bytes,
+    statusCode: Number(record.statusCode) || 0,
+    resourceType: record.resourceType || "other",
+    attribution: describeRequestAttribution(record)
+  };
+}
+
+function accumulatePageRequest(page, attribution, record, bytes, resourceType) {
+  page.bytes += bytes;
+  page.requests += 1;
+  if (bytes > 0) page.knownSizeRequests += 1;
+  addPartyTotals(page, attribution.party, bytes);
+  if (!page.pageUrl && attribution.pageUrl) page.pageUrl = attribution.pageUrl;
+
+  const domain = page.domains.get(attribution.requestDomain) || {
+    domain: attribution.requestDomain,
+    url: record.url,
+    requests: 0,
+    bytes: 0,
+    knownSizeRequests: 0,
+    party: attribution.party
+  };
+  domain.requests += 1;
+  domain.bytes += bytes;
+  if (bytes > 0) domain.knownSizeRequests += 1;
+  if (domain.party === "unknown" && attribution.party !== "unknown") domain.party = attribution.party;
+  page.domains.set(attribution.requestDomain, domain);
+
+  const type = page.resourceTypes.get(resourceType) || { resourceType, requests: 0, bytes: 0 };
+  type.requests += 1;
+  type.bytes += bytes;
+  page.resourceTypes.set(resourceType, type);
+}
+
+function finalizePageAccumulator(page, { domainLimit = Infinity, resourceLimit = Infinity } = {}) {
+  const domains = [...page.domains.values()]
+    .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests || a.domain.localeCompare(b.domain));
+  const resourceTypes = [...page.resourceTypes.values()]
+    .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests || a.resourceType.localeCompare(b.resourceType));
+  return {
+    pageDomain: page.pageDomain,
+    pageUrl: page.pageUrl,
+    requests: page.requests,
+    bytes: page.bytes,
+    knownSizeRequests: page.knownSizeRequests,
+    firstPartyRequests: page.firstPartyRequests,
+    firstPartyBytes: page.firstPartyBytes,
+    thirdPartyRequests: page.thirdPartyRequests,
+    thirdPartyBytes: page.thirdPartyBytes,
+    unknownPartyRequests: page.unknownPartyRequests,
+    unknownPartyBytes: page.unknownPartyBytes,
+    domainCount: domains.length,
+    domains: domains.slice(0, domainLimit),
+    thirdPartyDomainCount: domains.filter((item) => item.party === "third-party").length,
+    thirdPartyDomains: domains.filter((item) => item.party === "third-party").slice(0, domainLimit),
+    resourceTypeCount: resourceTypes.length,
+    resourceTypes: resourceTypes.slice(0, resourceLimit),
+    topResourceTypes: resourceTypes.slice(0, 10)
+  };
+}
+
+function accumulateRequestSummary(accumulator, record) {
+  const parsed = normalizeRequestRecord(record);
+  if (!parsed) return;
+  const { startedAt, bytes, statusCode, resourceType, attribution } = parsed;
 
   accumulator.totalRequests += 1;
   accumulator.totalBytes += bytes;
@@ -173,9 +270,10 @@ function accumulateRequestSummary(accumulator, record) {
   const dayStart = getLocalDayStart(startedAt);
   accumulator.daily.set(dayStart, (accumulator.daily.get(dayStart) || 0) + bytes);
 
-  const domain = getRequestDomain(record.url);
-  const site = accumulator.websites.get(domain) || {
-    domain,
+  addPartyTotals(accumulator, attribution.party, bytes);
+
+  const site = accumulator.websites.get(attribution.requestDomain) || {
+    domain: attribution.requestDomain,
     url: record.url,
     bytes: 0,
     requests: 0,
@@ -184,7 +282,16 @@ function accumulateRequestSummary(accumulator, record) {
   site.bytes += bytes;
   site.requests += 1;
   if (bytes > 0) site.knownSizeRequests += 1;
-  accumulator.websites.set(domain, site);
+  accumulator.websites.set(attribution.requestDomain, site);
+
+  if (attribution.pageDomain) {
+    let page = accumulator.pages.get(attribution.pageDomain);
+    if (!page) {
+      page = createPageAccumulator(attribution.pageDomain, attribution.pageUrl);
+      accumulator.pages.set(attribution.pageDomain, page);
+    }
+    accumulatePageRequest(page, attribution, record, bytes, resourceType);
+  }
 
   const type = accumulator.resourceTypes.get(resourceType) || { resourceType, bytes: 0, requests: 0 };
   type.bytes += bytes;
@@ -196,6 +303,8 @@ function finalizeRequestSummary(accumulator, rangeStart, rangeEnd) {
   const dailyTraffic = buildDailyTraffic(accumulator.daily, rangeStart, rangeEnd);
   const websites = [...accumulator.websites.values()]
     .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
+  const pages = [...accumulator.pages.values()]
+    .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests || a.pageDomain.localeCompare(b.pageDomain));
   const resourceTypes = [...accumulator.resourceTypes.values()]
     .sort((a, b) => b.bytes - a.bytes || b.requests - a.requests);
   const largestResourceType = resourceTypes.length && resourceTypes[0].bytes > 0
@@ -208,12 +317,54 @@ function finalizeRequestSummary(accumulator, rangeStart, rangeEnd) {
     knownSizeRequests: accumulator.knownSizeRequests,
     clientErrorRequests: accumulator.clientErrorRequests,
     serverErrorRequests: accumulator.serverErrorRequests,
+    firstPartyRequests: accumulator.firstPartyRequests,
+    firstPartyBytes: accumulator.firstPartyBytes,
+    thirdPartyRequests: accumulator.thirdPartyRequests,
+    thirdPartyBytes: accumulator.thirdPartyBytes,
+    unknownPartyRequests: accumulator.unknownPartyRequests,
+    unknownPartyBytes: accumulator.unknownPartyBytes,
     dailyTraffic,
     resourceTypes,
     topWebsites: websites.slice(0, 10),
     websiteCount: websites.length,
+    topPages: pages.slice(0, 10).map((page) => finalizePageAccumulator(page, { domainLimit: 10, resourceLimit: 8 })),
+    pageCount: pages.length,
+    pageDomains: pages.map((page) => page.pageDomain).sort((a, b) => a.localeCompare(b)),
     largestResourceType
   };
+}
+
+export function buildRequestSummary(records, rangeStart, rangeEnd) {
+  const accumulator = createRequestSummaryAccumulator();
+  for (const record of records || []) accumulateRequestSummary(accumulator, record);
+  return finalizeRequestSummary(accumulator, rangeStart, rangeEnd);
+}
+
+export function buildPageRequestBreakdown(records, pageDomain) {
+  const normalizedPageDomain = normalizeRequestDomain(pageDomain);
+  const page = createPageAccumulator(normalizedPageDomain, null);
+  if (!normalizedPageDomain) return finalizePageAccumulator(page);
+  for (const record of records || []) {
+    const parsed = normalizeRequestRecord(record);
+    if (!parsed || parsed.attribution.pageDomain !== normalizedPageDomain) continue;
+    if (!page.pageUrl && parsed.attribution.pageUrl) page.pageUrl = parsed.attribution.pageUrl;
+    accumulatePageRequest(page, parsed.attribution, record, parsed.bytes, parsed.resourceType);
+  }
+  return finalizePageAccumulator(page);
+}
+
+export async function getPageRequestBreakdown({ rangeStart, rangeEnd, pageDomain } = {}) {
+  const normalizedPageDomain = normalizeRequestDomain(pageDomain);
+  const page = createPageAccumulator(normalizedPageDomain, null);
+  if (!normalizedPageDomain || !isValidRange(rangeStart, rangeEnd)) return finalizePageAccumulator(page);
+  const keyRange = IDBKeyRange.bound(rangeStart, rangeEnd, false, true);
+  await scanIndex(REQUEST_STORE, "startedAt", keyRange, "next", (record) => {
+    const parsed = normalizeRequestRecord(record);
+    if (!parsed || parsed.attribution.pageDomain !== normalizedPageDomain) return;
+    if (!page.pageUrl && parsed.attribution.pageUrl) page.pageUrl = parsed.attribution.pageUrl;
+    accumulatePageRequest(page, parsed.attribution, record, parsed.bytes, parsed.resourceType);
+  });
+  return finalizePageAccumulator(page);
 }
 
 export async function getRequestsSummary(rangeStart, rangeEnd) {
@@ -247,7 +398,11 @@ export async function getRequestsPage({
   query = "",
   sort = "recent",
   page = 1,
-  pageSize = 10
+  pageSize = 10,
+  party = "all",
+  pageDomain = "",
+  requestDomain = "",
+  tabId = null
 } = {}) {
   const normalizedPageSize = Math.min(100, Math.max(1, Math.floor(Number(pageSize)) || 10));
   const requestedPage = Math.max(1, Math.floor(Number(page)) || 1);
@@ -256,6 +411,11 @@ export async function getRequestsPage({
   }
 
   const normalizedQuery = String(query || "").trim().toLowerCase();
+  const normalizedParty = ["first-party", "third-party", "unknown"].includes(party) ? party : "all";
+  const normalizedPageDomain = normalizeRequestDomain(pageDomain);
+  const normalizedRequestDomain = normalizeRequestDomain(requestDomain);
+  const parsedTabId = tabId === null || tabId === undefined || tabId === "" ? NaN : Number(tabId);
+  const normalizedTabId = Number.isInteger(parsedTabId) && parsedTabId >= 0 ? parsedTabId : null;
   const compare = getRequestComparator(sort);
   const offset = (requestedPage - 1) * normalizedPageSize;
   const limit = offset + normalizedPageSize;
@@ -264,8 +424,17 @@ export async function getRequestsPage({
 
   const considerRecord = (record) => {
     if (!record || record.error) return;
+    const attribution = describeRequestAttribution(record);
+    if (normalizedTabId !== null && Number(record.tabId) !== normalizedTabId) return;
+    if (normalizedRequestDomain && attribution.requestDomain !== normalizedRequestDomain) return;
+    if (normalizedPageDomain && attribution.pageDomain !== normalizedPageDomain) return;
+    if (normalizedParty !== "all" && attribution.party !== normalizedParty) return;
     if (normalizedQuery) {
-      const haystack = `${record.url || ""} ${record.resourceType || ""} ${record.statusCode || ""}`.toLowerCase();
+      const haystack = [
+        record.url, record.resourceType, record.statusCode, record.tabId, record.frameId,
+        record.initiator, record.documentUrl, record.tabUrl,
+        attribution.requestDomain, attribution.pageDomain, attribution.pageUrl, attribution.party
+      ].join(" ").toLowerCase();
       if (!haystack.includes(normalizedQuery)) return;
     }
     totalCount += 1;

@@ -96,13 +96,7 @@ export function getMostActiveHour(hourlyData) {
   return getWeight(busiest) ? busiest.hour : "—";
 }
 
-export function getRequestDomain(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "Unknown";
-  }
-}
+export { getRequestDomain } from "../lib/requestAttribution.js";
 
 export function getLargestType(records) {
   if (!records?.length) return "—";

@@ -75,7 +75,7 @@ export default function App() {
     }} />,
     websites: <Websites {...websiteProps} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
-    network: <NetworkUsage rangeStart={range.start} rangeEnd={range.end} requestSummary={requestSummary} theme={settings.theme} />,
+    network: <NetworkUsage period={period} rangeStart={range.start} rangeEnd={range.end} requestSummary={requestSummary} theme={settings.theme} />,
     ads: <AdsTrackers />,
     resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading browser resources…</div>}>
       <BrowserResources />

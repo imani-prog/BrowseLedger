@@ -16,10 +16,10 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - A Websites & activity page with searchable, sortable domain and session tables, browser-provided website favicons and configurable pagination. Sessions merge contiguous tracked intervals for the same tab and website when the gap is 30 seconds or less; saved intervals remain visible as a separate measure.
 - An Overview top-10 websites table showing estimated active-tab time, sessions, average session length and share of tracked time.
 - Browsing-time and active-hour charts.
-- Network breakdowns by date, website, resource type and recent request, using partial response `Content-Length` estimates.
+- Network breakdowns by date, page, request domain, resource type and recent request, using partial response `Content-Length` estimates. Requests recorded with page context show first-party versus third-party attribution, and each page can be expanded to see the request domains and resource types it loaded.
 - An Ads & trackers page that can check for common installed blockers after explicit permission, offers a Chrome Web Store link when none are recognized, and explains that blocker totals are not exposed to extensions.
 - Insights combines period comparisons, plain-language activity summaries and the largest website time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current website changes against zero.
-- Website CSV and JSON report exports from Insights, plus pause/resume tracking, configurable data retention and clear-local-data controls.
+- Website CSV, network CSV and JSON report exports, plus pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
@@ -67,7 +67,7 @@ The Vite development server previews the React dashboard and popup pages. The pr
 IndexedDB database: `browseledger`
 
 - `activity`: one record per measured stretch of active-tab time, usually about a minute or less, including the tab and window IDs where available. These saved intervals are not necessarily separate website visits. Dashboard sessions are derived by merging contiguous intervals for the same tab and website when the gap between them is 30 seconds or less.
-- `requests`: observed completed HTTP(S) requests and available response metadata. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
+- `requests`: observed completed HTTP(S) requests and available response metadata, including the request's `tabId`, `frameId`, `parentFrameId`, `initiator`, `documentUrl` and a tab-root `tabUrl` fallback when the browser exposes them. Requests are linked to a page's domain through the document URL, tab URL fallback or initiator; the request domain and page domain determine first-party versus third-party attribution. Legacy records without these fields remain visible and are grouped as unattributed. Older extension versions may have saved generic client-block errors; these are not ad classifications and are excluded from network reports.
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected.
 
@@ -76,6 +76,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 - **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events. Merged sessions are a heuristic based on those saved intervals and a 30-second gap threshold; older records without a saved tab ID are grouped by website.
 - **Historical time cannot be reconstructed.** The Chrome History API exposes visit metadata, not how long a user spent on each page. BrowseLedger begins measuring after installation.
 - **Network bytes are partial estimates.** The extension records response `Content-Length` only when it is exposed. It may be missing or differ from actual transferred bytes due to compression, caching, streaming, service workers and browser/network behavior. It is not a complete device data meter.
+- **Network page attribution is best-effort.** BrowseLedger uses the request's document URL, a tab-root URL fallback or the initiating origin (which may be only an origin rather than a full page URL) to associate requests with the page that loaded them. Subresource requests from some cached, service-worker, browser-initiated, cross-origin frame or legacy records may have no usable page context and appear as unattributed. First-party versus third-party status compares the request hostname with the attributed page hostname after normalizing a leading `www.`, so redirects, CNAMEs, content-delivery subdomains and embedded frames can differ from a site's visible branding.
 - **Memory readings are best-effort estimates.** Browser Resources samples Chromium's non-standard `performance.memory.usedJSHeapSize` in each accessible web tab. It reports JavaScript heap usage, not total tab/process memory; pages may share heaps, making attribution approximate. Each tab shows whether its reading is unavailable, access was blocked, the check timed out or the check failed, so unsupported pages are distinguishable from measurement problems. Non-web browser pages are skipped. Samples are only taken while Browser Resources is open and are not stored.
 - **Blocked-ad reports are not available through standard extension APIs.** Chrome and Brave do not let ordinary extensions read other blockers' private per-request histories or Brave Shields' aggregate totals. A generic `ERR_BLOCKED_BY_CLIENT` failure does not identify the blocker or prove that the request was an ad, so BrowseLedger does not count it as an ad block or block requests itself. The Ads & trackers page can identify common extension names after the user grants optional access to the installed-extension list, but this does not expose block counts. Use the browser or installed blocker to view its own reports.
 - **All visited pages are not yet a full history mirror.** The initial version records tracked active-tab intervals and associated URLs, not every redirect, background navigation or historical browser visit.
@@ -145,7 +146,10 @@ BrowseLedger/
 │   ├── popup/
 │   │   └── popup.jsx
 │   ├── lib/
-│   │   └── db.js
+│   │   ├── db.js
+│   │   ├── db.test.js
+│   │   ├── requestAttribution.js
+│   │   └── requestAttribution.test.js
 │   └── index.css
 ├── package.json
 ├── package-lock.json
