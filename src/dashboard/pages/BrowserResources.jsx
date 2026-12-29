@@ -127,7 +127,7 @@ export default function BrowserResources() {
     <div className="flex items-start justify-between gap-2.5">
       <div>
         <h2 className="m-0 text-base font-bold">Browser resources</h2>
-        <p className="mt-1.25 mb-0 text-[13px] text-slate-500 group-data-[theme=light]:text-gray-500">Live readings for currently open web tabs; date filters do not apply</p>
+        <p className="mt-1.25 mb-0 text-[13px] text-slate-400 group-data-[theme=light]:text-gray-600">Live readings for currently open web tabs; date filters do not apply</p>
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -140,68 +140,70 @@ export default function BrowserResources() {
         >
           <RefreshCw size={14} />
         </button>
-        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-slate-600">
+        <span className="flex items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-slate-800 px-2 py-1.5 text-[11px] text-slate-400 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600">
           <Cpu size={14} /> Live sample
         </span>
       </div>
     </div>
     <div className="mt-4.5 grid grid-cols-3 gap-3 max-[760px]:grid-cols-2">
       <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100">
-        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Largest JS heap reading</span>
+        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Largest JS heap reading</span>
         <strong className="text-base">{loading && !snapshot ? "…" : measuredTabs.length ? formatBytes(largestHeapBytes) : "—"}</strong>
       </div>
       <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100">
-        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Tabs measured</span>
+        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Tabs measured</span>
         <strong className="text-base">{loading && !snapshot ? "…" : snapshot ? `${measuredTabs.length} / ${snapshot.eligibleTabCount}` : "—"}</strong>
       </div>
       <div className="rounded-[7px] bg-slate-800 p-3 group-data-[theme=light]:bg-gray-100">
-        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-500">Open tabs</span>
+        <span className="mb-1.75 block text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Open tabs</span>
         <strong className="text-base">{loading && !snapshot ? "…" : snapshot?.openTabCount ?? "—"}</strong>
       </div>
     </div>
 
-    {error && <p className="mt-3 mb-0 text-xs leading-normal text-red-300 group-data-[theme=light]:text-red-700" role="status">{error}</p>}
-    {snapshot && skippedTabs > 0 && <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">{skippedTabs} non-web tab{skippedTabs === 1 ? " was" : "s were"} skipped. Only regular HTTP or HTTPS pages can be checked.</p>}
+    {error && <p className="mt-3 mb-0 text-xs leading-normal text-red-300 group-data-[theme=light]:text-red-700" role="alert" aria-live="assertive" aria-atomic="true">{error}</p>}
+    {loading && tabResults.length > 0 && <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">Refreshing browser resources…</span>}
+    {snapshot && skippedTabs > 0 && <p className="mt-3 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">{skippedTabs} non-web tab{skippedTabs === 1 ? " was" : "s were"} skipped. Only regular HTTP or HTTPS pages can be checked.</p>}
     </section>
 
     <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-4.25 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="mt-4.5 max-h-96 overflow-auto">
       <table className="w-full border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
+        <caption className="sr-only">Open web tabs and their JavaScript heap readings</caption>
         <thead><tr>
-          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">TAB</th>
-          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">SITE</th>
-          <th className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-500 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-500">HEAP READING</th>
+          <th scope="col" className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-600">TAB</th>
+          <th scope="col" className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-600">SITE</th>
+          <th scope="col" className="sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-2.25 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-600">HEAP READING</th>
         </tr></thead>
         <tbody>
           {visibleTabs.map((tab) => <tr key={tab.id}>
             <td className="max-w-75 overflow-hidden text-ellipsis border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{tab.title}</td>
             <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600"><div className="flex items-center gap-2.25"><WebsiteFavicon domain={tab.domain} pageUrl={tab.url} transparentBackground /><span>{tab.domain}</span></div></td>
-            <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{tab.status === "measured" ? formatBytes(tab.usedBytes) : <div className="whitespace-normal"><strong className="font-semibold text-slate-300 group-data-[theme=light]:text-gray-700">{TAB_STATUS_LABELS[tab.status]}</strong><span className="mt-0.5 block text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{tab.statusMessage}</span></div>}</td>
+            <td className="border-b border-slate-800 px-2.25 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{tab.status === "measured" ? formatBytes(tab.usedBytes) : <div className="whitespace-normal"><strong className="font-semibold text-slate-300 group-data-[theme=light]:text-gray-700">{TAB_STATUS_LABELS[tab.status]}</strong><span className="mt-0.5 block text-xs text-slate-400 group-data-[theme=light]:text-gray-600">{tab.statusMessage}</span></div>}</td>
           </tr>)}
         </tbody>
       </table>
-      {loading && !tabResults.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500" role="status">Checking open tabs for JavaScript heap readings…</div>}
-      {!loading && !tabResults.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-500 group-data-[theme=light]:text-gray-500">{error ? "No tab results are available. See the message above." : "No regular web tabs are open to check."}</div>}
+      {loading && !tabResults.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-400 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">Checking open tabs for JavaScript heap readings…</div>}
+      {!loading && !tabResults.length && <div className="flex min-h-32.5 flex-col items-center justify-center gap-2.25 px-5 py-5 text-center text-xs text-slate-400 group-data-[theme=light]:text-gray-600">{error ? "No tab results are available. See the message above." : "No regular web tabs are open to check."}</div>}
     </div>
 
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-800 pt-3 group-data-[theme=light]:border-gray-200">
-      <span className="text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Showing {firstTab}–{lastTab} of {tabResults.length.toLocaleString()} web tabs</span>
+      <span className="text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Showing {firstTab}–{lastTab} of {tabResults.length.toLocaleString()} web tabs</span>
       <div className="flex items-center gap-2">
-        <label className="mr-1 flex items-center gap-1.5 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Rows
+        <label className="mr-1 flex items-center gap-1.5 text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Rows
           <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
             <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
           </select>
         </label>
-        <span className="mr-1 text-xs text-slate-500 group-data-[theme=light]:text-gray-500">Page {currentPage} of {pageCount}</span>
+        <span className="mr-1 text-xs text-slate-400 group-data-[theme=light]:text-gray-600">Page {currentPage} of {pageCount}</span>
         <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous browser resources page" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={14} />Previous</button>
         <button className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next browser resources page" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)}>Next<ChevronRight size={14} /></button>
       </div>
     </div>
 
-    <p className="mt-3 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">
+    <p className="mt-3 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">
       Readings come from Chromium’s non-standard JavaScript heap API, not total tab or process memory. Pages can share heaps, so a reading may over- or under-estimate a site’s usage and may differ from the browser’s memory tooltip. Samples are not stored.
     </p>
-    <p className="mt-2 mb-0 text-xs leading-normal text-slate-500 group-data-[theme=light]:text-gray-500">
+    <p className="mt-2 mb-0 text-xs leading-normal text-slate-400 group-data-[theme=light]:text-gray-600">
       API unavailable: page lacks performance.memory. Access blocked: browser denied access. Timed out or Check failed: reading did not complete.
     </p>
     </section>

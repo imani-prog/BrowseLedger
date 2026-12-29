@@ -78,10 +78,10 @@ export default function App() {
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
     network: <NetworkUsage period={period} rangeStart={range.start} rangeEnd={range.end} requestSummary={requestSummary} theme={settings.theme} />,
     ads: <AdsTrackers />,
-    resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading browser resources…</div>}>
+    resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-400 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">Loading browser resources…</div>}>
       <BrowserResources />
     </Suspense>,
-    insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-500">Loading insights…</div>}>
+    insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-400 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">Loading insights…</div>}>
       <Insights {...{
         exportCsv, exportJson, filteredActivity,
         previousActivity, period, rangeStart: range.start, rangeEnd: range.end
@@ -95,6 +95,7 @@ export default function App() {
     clearData={clearData}
     customEnd={customEnd}
     customStart={customStart}
+    loading={loading}
     message={message}
     messageType={messageType}
     onPageChange={setActivePage}

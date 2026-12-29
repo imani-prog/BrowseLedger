@@ -69,7 +69,7 @@ export default function AdsTrackers() {
 
   return <section className="mb-3.75 rounded-[10px] border border-slate-700 bg-slate-900 p-5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white">
     <div className="flex items-start gap-3">
-      <ShieldAlert className="mt-0.5 shrink-0 text-amber-400" size={22} />
+      <ShieldAlert className="mt-0.5 shrink-0 text-amber-400 group-data-[theme=light]:text-amber-700" size={22} aria-hidden="true" />
       <div className="min-w-0">
         <h2 className="m-0 text-base font-bold">Check your browser's ad blockers</h2>
         <p className="mt-2 mb-0 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:text-gray-600">
@@ -83,22 +83,23 @@ export default function AdsTrackers() {
         >
           {checking ? "Checking…" : "Check installed blockers"}
         </button>
+        <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">{checking ? "Checking installed blockers…" : ""}</span>
 
-        {error && <p className="mt-3 mb-0 text-[13px] text-rose-300 group-data-[theme=light]:text-red-700" role="alert">{error}</p>}
+        {error && <p className="mt-3 mb-0 text-[13px] text-rose-300 group-data-[theme=light]:text-red-700" role="alert" aria-live="assertive" aria-atomic="true">{error}</p>}
 
-        {result?.status === "permission-denied" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
-          Permission was not granted, so BrowseLedger could not check installed extensions. You can still browse blockers in the <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Chrome Web Store</a>.
+        {result?.status === "permission-denied" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">
+          Permission was not granted, so BrowseLedger could not check installed extensions. You can still browse blockers in the <a className="text-blue-400 underline group-data-[theme=light]:text-blue-700" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Chrome Web Store</a>.
         </div>}
 
-        {result?.status === "reload-required" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+        {result?.status === "reload-required" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">
           Permission granted. Reload this BrowseLedger tab, then click <strong>Check installed blockers</strong> again to activate the installed-extension API.
         </div>}
 
-        {result?.status === "unsupported" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
-          This browser does not expose its installed-extension list to BrowseLedger, so other blockers cannot be checked here. {braveDetected && "Brave Shields is built in, but its blocked-item totals are not available to extensions."} <a className="text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Browse ad blockers in the Chrome Web Store</a>.
+        {result?.status === "unsupported" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">
+          This browser does not expose its installed-extension list to BrowseLedger, so other blockers cannot be checked here. {braveDetected && "Brave Shields is built in, but its blocked-item totals are not available to extensions."} <a className="text-blue-400 underline group-data-[theme=light]:text-blue-700" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Browse ad blockers in the Chrome Web Store</a>.
         </div>}
 
-        {result?.status === "checked" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
+        {result?.status === "checked" && <div className="mt-3 rounded-md bg-slate-800 px-3 py-2.5 text-[13px] leading-relaxed text-slate-400 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">
           {result.blockers.length > 0
             ? <>
               <p className="mt-0 mb-1.5">{braveDetected ? "Other " : ""}possible installed blockers:</p>
@@ -108,7 +109,7 @@ export default function AdsTrackers() {
             </>
             : !braveDetected && <p className="m-0">No common ad blocker was recognized. Other or renamed blockers may not be detected.</p>}
           <p className="mt-2 mb-0">Browser extensions do not expose their private blocked-ad history to BrowseLedger, so this check cannot show their blocked counts. View reports in the browser or blocker itself.</p>
-          {result.blockers.length === 0 && !braveDetected && <p className="mt-2 mb-0"><a className="inline-flex items-center gap-1 text-blue-400 underline" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Find an ad blocker in the Chrome Web Store <ExternalLink size={13} /></a></p>}
+          {result.blockers.length === 0 && !braveDetected && <p className="mt-2 mb-0"><a className="inline-flex items-center gap-1 text-blue-400 underline group-data-[theme=light]:text-blue-700" href={STORE_SEARCH_URL} target="_blank" rel="noreferrer">Find an ad blocker in the Chrome Web Store <ExternalLink size={13} aria-hidden="true" /></a></p>}
         </div>}
       </div>
     </div>
