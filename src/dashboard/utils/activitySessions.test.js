@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { ACTIVITY_SESSION_GAP_MS, buildActivitySessions } from "./activitySessions.js";
 
 function interval(startedAt, durationSeconds, overrides = {}) {

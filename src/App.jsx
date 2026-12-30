@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import Dashboard from "./dashboard/Dashboard.jsx";
 import AdsTrackers from "./dashboard/pages/AdsTrackers.jsx";
 import NetworkUsage from "./dashboard/pages/NetworkUsage.jsx";

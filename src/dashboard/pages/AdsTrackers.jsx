@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, ShieldAlert } from "lucide-react";
 import { findInstalledBlockers } from "../utils/blockerDetection.js";
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { shouldTrackDomain } from "../../background/trackingPolicy.js";
 
 test("tracking policy rejects paused tracking and excluded domains", () => {

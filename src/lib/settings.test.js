@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { DEFAULT_SETTINGS, normalizeSettings } from "./settings.js";
 
 test("partial stored settings merge with safe defaults", () => {

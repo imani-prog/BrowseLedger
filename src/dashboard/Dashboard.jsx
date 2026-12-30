@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarDays, ExternalLink, Menu, Moon, Pause, Play, RefreshCw, Sun,
   ShieldCheck, Trash2

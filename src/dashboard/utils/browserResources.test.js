@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import {
   getMeasurementFailure,
   TAB_MEASUREMENT_TIMEOUT_MESSAGE,

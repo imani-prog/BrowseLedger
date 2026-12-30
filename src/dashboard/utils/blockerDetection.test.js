@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { findInstalledBlockers } from "./blockerDetection.js";
 
 test("detects known ad blockers by extension ID, including disabled installs", () => {

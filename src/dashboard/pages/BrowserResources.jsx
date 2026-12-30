@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Cpu, RefreshCw } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";

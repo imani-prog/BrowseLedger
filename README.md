@@ -63,6 +63,30 @@ npm run dev
 
 The Vite development server previews the React dashboard and popup pages. The preview is for UI development: browser extension APIs and the background service worker are only available when the built extension is loaded in Chromium. Data in the preview is separate from the installed extension's data, and browsing collection starts after installation; historical browsing time is not imported.
 
+## Testing
+
+```bash
+npm test                # unit and component tests (Vitest)
+npm run test:watch      # watch mode
+npm run test:coverage   # same, with a V8 coverage report in coverage/
+npm run lint            # ESLint
+npm run test:e2e        # production build + Playwright extension smoke tests
+```
+
+The test suite covers the riskiest code paths:
+
+- **Background service worker** (`src/background/background.test.js`) runs the real `background.js` module against an in-memory Chrome API (`test/helpers/fakeChrome.js`) and fake-indexeddb: session start/stop on tab switch, idle pause/resume, excluded domains, disabled tracking, navigation, tab close, flush alarms, MV3 sleep-gap detection, retention cleanup, clear-data and webRequest attribution.
+- **IndexedDB layer** (`src/lib/database.test.js`) exercises the real schema: store/index creation, idempotent schema application, `versionchange` handling, retention cutoffs and close/reopen survival.
+- **Settings** (`src/lib/db.settings.test.js`) covers write-time merge, cross-view serialization, rollback-free failure handling and corrupted-storage fallback to defaults.
+- **Ranges and comparisons** (`src/dashboard/utils/activityRanges.test.js`, `src/dashboard/dashboardUtils.test.js`, `src/dashboard/utils/insightComparisons.test.js`) cover overlap clipping, local-day/hour splitting including DST, and previous-period comparisons.
+- **Exports** (`src/dashboard/utils/exports.test.js`) cover CSV formula-injection neutralisation, URL query/fragment redaction, timestamp formatting and filename generation.
+- **UI components** (`src/dashboard/Dashboard.test.jsx`, `src/popup/popup.test.jsx`) run in jsdom with Testing Library: navigation and `aria-current`, the mobile drawer and Escape handling, theming, live-region roles, optimistic settings updates with rollback, and the popup's today-only queries.
+- **Manifest guard** (`src/manifest.test.js`) fails if permissions or host access drift from what this README documents.
+
+`npm run test:e2e` builds the extension and loads `dist/` unpacked into real Chromium with Playwright, asserting the packaged manifest's permissions, a live service worker, error-free dashboard and popup rendering, and the mobile navigation flow.
+
+Continuous integration (`.github/workflows/ci.yml`) runs lint, the full test suite with coverage, the production build and the Playwright smoke tests on every push and pull request.
+
 ## Data model
 
 IndexedDB database: `browseledger`

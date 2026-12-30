@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronDown, ChevronLeft, ChevronRight, Database, Download, Eye, Search
 } from "lucide-react";

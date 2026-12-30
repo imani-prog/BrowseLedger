@@ -1,4 +1,3 @@
-import React from "react";
 import { Activity, BarChart3, Globe2, MousePointerClick } from "lucide-react";
 import BrowsingActivity from "./BrowsingActivity.jsx";
 import { StatCard, WebsitesPanel } from "../components/DashboardComponents.jsx";

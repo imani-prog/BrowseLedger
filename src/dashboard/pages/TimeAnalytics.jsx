@@ -1,4 +1,3 @@
-import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, CalendarDays, Clock3, Globe2 } from "lucide-react";
 import { formatDuration, getMostActiveHour } from "../dashboardUtils.js";

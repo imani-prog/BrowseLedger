@@ -1,25 +1,39 @@
-import assert from "node:assert/strict";
-import { mock, test } from "node:test";
+import { afterEach, beforeEach, test, vi } from "vitest";
 import { hasAbnormalSessionGap } from "../../background/sessionTiming.js";
 
-test("session gaps are bounded using the last successful flush time", (t) => {
-  mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-29T00:00:00Z") });
-  t.after(() => mock.timers.reset());
+const NOW = new Date("2026-12-29T00:00:00Z").getTime();
 
-  const lastFlushAt = Date.now();
-  const session = { startedAt: lastFlushAt, lastFlushAt };
-  mock.timers.tick(150_000);
-  assert.equal(hasAbnormalSessionGap(session, Date.now(), 60_000), false);
-
-  mock.timers.tick(1);
-  assert.equal(hasAbnormalSessionGap(session, Date.now(), 60_000), true);
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
 });
 
-test("legacy sessions use startedAt when lastFlushAt is missing", (t) => {
-  mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-29T00:00:00Z") });
-  t.after(() => mock.timers.reset());
+afterEach(() => {
+  vi.useRealTimers();
+});
 
+test("session gaps are bounded using the last successful flush time", () => {
+  const lastFlushAt = Date.now();
+  const session = { startedAt: lastFlushAt, lastFlushAt };
+
+  vi.advanceTimersByTime(150_000);
+  expect(hasAbnormalSessionGap(session, Date.now(), 60_000)).toBe(false);
+
+  vi.advanceTimersByTime(1);
+  expect(hasAbnormalSessionGap(session, Date.now(), 60_000)).toBe(true);
+});
+
+test("legacy sessions use startedAt when lastFlushAt is missing", () => {
   const session = { startedAt: Date.now() };
-  mock.timers.tick(150_001);
-  assert.equal(hasAbnormalSessionGap(session, Date.now(), 60_000), true);
+
+  vi.advanceTimersByTime(150_001);
+  expect(hasAbnormalSessionGap(session, Date.now(), 60_000)).toBe(true);
+});
+
+test("missing or malformed session state is treated as an abnormal gap", () => {
+  expect(hasAbnormalSessionGap(null, Date.now(), 60_000)).toBe(true);
+  expect(hasAbnormalSessionGap({}, Date.now(), 60_000)).toBe(true);
+  expect(hasAbnormalSessionGap({ lastFlushAt: "soon" }, Date.now(), 60_000)).toBe(true);
+  // A zero-length flush interval can never prove continuity.
+  expect(hasAbnormalSessionGap({ lastFlushAt: Date.now() }, Date.now(), 0)).toBe(true);
+  expect(hasAbnormalSessionGap({ lastFlushAt: Date.now() }, NaN, 60_000)).toBe(true);
 });

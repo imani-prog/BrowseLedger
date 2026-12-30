@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { EmptyState, WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { domainTitle, formatDuration } from "../dashboardUtils.js";

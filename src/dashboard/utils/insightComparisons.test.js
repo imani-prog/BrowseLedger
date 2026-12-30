@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { describeChange, getComparisonState } from "./insightComparisons.js";
 
 test("comparison state explains an empty previous period without hiding current insights", () => {

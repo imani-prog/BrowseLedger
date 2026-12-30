@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { buildDailyTraffic, buildPageRequestBreakdown, buildRequestSummary } from "./db.js";
 
 test("daily traffic sorts by timestamp and fills missing days", () => {

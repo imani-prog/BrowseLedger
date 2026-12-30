@@ -1,4 +1,3 @@
-import React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Area, AreaChart } from "recharts";
 import { Clock3, Download, Globe2, MousePointerClick } from "lucide-react";
 import { formatBytes, formatDuration } from "../dashboardUtils.js";

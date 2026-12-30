@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Download } from "lucide-react";
 import { dayKey, domainTitle, formatDuration } from "../dashboardUtils.js";
 import { describeChange, getComparisonState } from "../utils/insightComparisons.js";
