@@ -82,7 +82,7 @@ export function pageTitle(page) {
     websites: "Sites & activity",
     time: "Time analytics",
     network: "Network usage",
-    ads: "Ads & trackers",
+    ads: "Third-party requests",
     resources: "Browser resources",
     insights: "Insights",
     settings: "Settings"

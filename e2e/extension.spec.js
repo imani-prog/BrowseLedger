@@ -90,6 +90,25 @@ test.describe("extension smoke tests", () => {
     await page.close();
   });
 
+  test("the Third-party requests page renders its observed-request summary and blocker check", async () => {
+    const extensionId = await getExtensionId(context);
+    const page = await context.newPage();
+    const errors = trackErrors(page);
+
+    await page.goto(`chrome-extension://${extensionId}/index.html`);
+    await page.locator("#primary-navigation").getByRole("button", { name: "Third-party requests" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Third-party requests" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Third-party request summary" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Third-party sites pages contacted" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What this page can and cannot show" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check installed ad blockers (optional)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check installed blockers" })).toBeEnabled();
+
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
   test("mobile navigation works at phone widths", async () => {
     const extensionId = await getExtensionId(context);
     const page = await context.newPage();

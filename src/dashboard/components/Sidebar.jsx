@@ -9,7 +9,7 @@ const pages = [
   ["websites", "Sites & activity", Globe2],
   ["time", "Time analytics", BarChart3],
   ["network", "Network usage", Wifi],
-  ["ads", "Ads & trackers", ShieldAlert],
+  ["ads", "Third-party requests", ShieldAlert],
   ["resources", "Browser resources", Cpu],
   ["insights", "Insights", Lightbulb],
   ["settings", "Settings", Settings]

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
@@ -42,11 +42,13 @@ function percentOf(part, total) {
   return total ? `${((part / total) * 100).toFixed(1)}%` : "0%";
 }
 
-export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSummary, theme }) {
+export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSummary, theme, initialPageDomain }) {
+  const initialPageFilter = initialPageDomain || "all";
   const [requestQuery, setRequestQuery] = useState("");
   const [requestSort, setRequestSort] = useState("recent");
   const [partyFilter, setPartyFilter] = useState("all");
-  const [pageFilter, setPageFilter] = useState("all");
+  const [pageFilter, setPageFilter] = useState(initialPageFilter);
+  const rangeRef = useRef({ rangeStart, rangeEnd });
   const [requestPageSize, setRequestPageSize] = useState(10);
   const [requestPage, setRequestPage] = useState(1);
   const [requestPageData, setRequestPageData] = useState({
@@ -92,6 +94,8 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
     : "No network response data was recorded for this date range.";
 
   useEffect(() => {
+    if (rangeRef.current.rangeStart === rangeStart && rangeRef.current.rangeEnd === rangeEnd) return;
+    rangeRef.current = { rangeStart, rangeEnd };
     setRequestPage(1);
     setPartyFilter("all");
     setPageFilter("all");

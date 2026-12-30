@@ -181,8 +181,8 @@ export function downloadCsv(domains, periodOrOptions = {}, maybeOptions = {}) {
 
 export function downloadNetworkCsv(records, periodOrOptions = {}, maybeOptions = {}) {
   const options = normalizeOptions(periodOrOptions, maybeOptions);
-  const { period = "range", rangeStart, rangeEnd } = options;
-  const filename = buildExportFilename({ kind: "network", period, rangeStart, rangeEnd });
+  const { period = "range", rangeStart, rangeEnd, kind = "network" } = options;
+  const filename = buildExportFilename({ kind, period, rangeStart, rangeEnd });
   downloadFile(filename, buildNetworkCsv(records), "text/csv;charset=utf-8");
 }
 

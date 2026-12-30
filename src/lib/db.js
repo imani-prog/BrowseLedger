@@ -1,4 +1,5 @@
 import { describeRequestAttribution, normalizeRequestDomain } from "./requestAttribution.js";
+import { getTrackerCategory } from "./trackerDomains.js";
 import {
   ACTIVITY_STORE,
   REQUEST_STORE,
@@ -354,6 +355,105 @@ export async function getRequestsSummary(rangeStart, rangeEnd) {
     accumulateRequestSummary(accumulator, record);
   });
   return finalizeRequestSummary(accumulator, rangeStart, rangeEnd);
+}
+
+function createTrackerAccumulator() {
+  return {
+    totalRequests: 0,
+    thirdPartyRequests: 0,
+    thirdPartyBytes: 0,
+    sites: new Map(),
+    pages: new Map()
+  };
+}
+
+function accumulateTrackerRequest(accumulator, record) {
+  const parsed = normalizeRequestRecord(record);
+  if (!parsed) return;
+  const { bytes, attribution } = parsed;
+  accumulator.totalRequests += 1;
+  if (attribution.party !== "third-party") return;
+  accumulator.thirdPartyRequests += 1;
+  accumulator.thirdPartyBytes += bytes;
+
+  let site = accumulator.sites.get(attribution.requestDomain);
+  if (!site) {
+    site = {
+      domain: attribution.requestDomain,
+      url: record.url || null,
+      category: getTrackerCategory(attribution.requestDomain),
+      requests: 0,
+      bytes: 0,
+      pageDomains: new Set()
+    };
+    accumulator.sites.set(site.domain, site);
+  }
+  site.requests += 1;
+  site.bytes += bytes;
+  if (!site.url && record.url) site.url = record.url;
+  if (attribution.pageDomain) site.pageDomains.add(attribution.pageDomain);
+
+  if (!attribution.pageDomain) return;
+  let page = accumulator.pages.get(attribution.pageDomain);
+  if (!page) {
+    page = {
+      pageDomain: attribution.pageDomain,
+      pageUrl: attribution.pageUrl,
+      thirdPartyRequests: 0,
+      thirdPartyBytes: 0,
+      domains: new Set()
+    };
+    accumulator.pages.set(page.pageDomain, page);
+  }
+  if (!page.pageUrl && attribution.pageUrl) page.pageUrl = attribution.pageUrl;
+  page.thirdPartyRequests += 1;
+  page.thirdPartyBytes += bytes;
+  page.domains.add(attribution.requestDomain);
+}
+
+function finalizeTrackerSummary(accumulator) {
+  const thirdPartySites = [...accumulator.sites.values()]
+    .map(({ pageDomains, ...site }) => ({ ...site, pageSiteCount: pageDomains.size }))
+    .sort((a, b) => b.requests - a.requests || b.bytes - a.bytes || a.domain.localeCompare(b.domain));
+  const recognizedSites = thirdPartySites.filter((site) => site.category);
+  const pages = [...accumulator.pages.values()]
+    .map(({ domains, ...page }) => ({ ...page, thirdPartyDomainCount: domains.size }))
+    .sort((a, b) => b.thirdPartyRequests - a.thirdPartyRequests
+      || b.thirdPartyBytes - a.thirdPartyBytes
+      || a.pageDomain.localeCompare(b.pageDomain));
+  return {
+    totalRequests: accumulator.totalRequests,
+    thirdPartyRequests: accumulator.thirdPartyRequests,
+    thirdPartyBytes: accumulator.thirdPartyBytes,
+    thirdPartyDomainCount: thirdPartySites.length,
+    recognizedDomainCount: recognizedSites.length,
+    recognizedRequestCount: recognizedSites.reduce((sum, site) => sum + site.requests, 0),
+    pageSiteCount: pages.length,
+    thirdPartySites,
+    recognizedSites,
+    pages
+  };
+}
+
+/**
+ * Summarise observed third-party requests for the Third-party requests page: request
+ * sites (with a bundled ad/analytics/social category when recognized) and the
+ * page sites that loaded them. Pure so it can be tested without IndexedDB.
+ */
+export function buildTrackerSummary(records) {
+  const accumulator = createTrackerAccumulator();
+  for (const record of records || []) accumulateTrackerRequest(accumulator, record);
+  return finalizeTrackerSummary(accumulator);
+}
+
+export async function getTrackerSummary({ rangeStart, rangeEnd } = {}) {
+  const accumulator = createTrackerAccumulator();
+  if (!isValidRange(rangeStart, rangeEnd)) return finalizeTrackerSummary(accumulator);
+  const keyRange = IDBKeyRange.bound(rangeStart, rangeEnd, false, true);
+  await scanIndex(REQUEST_STORE, "startedAt", keyRange, "next", (record) => {
+    accumulateTrackerRequest(accumulator, record);
+  });
+  return finalizeTrackerSummary(accumulator);
 }
 
 function getRequestComparator(sort) {

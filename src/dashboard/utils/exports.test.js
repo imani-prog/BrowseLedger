@@ -7,6 +7,7 @@ import {
   buildSitesCsv,
   downloadCsv,
   downloadFile,
+  downloadNetworkCsv,
   formatDateLabel,
   formatTimestamp,
   redactUrl,
@@ -230,6 +231,20 @@ test("downloadCsv still accepts a plain period string", () => {
   try {
     assert.equal(state.anchor.download, "browseledger_sites_7d.csv");
     state.pending();
+  } finally {
+    state.restore();
+  }
+});
+
+test("downloadNetworkCsv can use a distinct kind for third-party exports", () => {
+  const state = withDownloadStubs(() => downloadNetworkCsv(
+    [{ url: "https://ad.doubleclick.net/ads.js", requestDomain: "doubleclick.net", pageDomain: "example.com", party: "third-party" }],
+    { period: "7d", rangeStart: RANGE_START, rangeEnd: RANGE_END, kind: "third-party-network" }
+  ));
+  try {
+    assert.equal(state.anchor.download, "browseledger_third-party-network_2026-12-24_to_2026-12-30.csv");
+    state.pending();
+    assert.deepEqual(state.revoked, ["blob:test-1"]);
   } finally {
     state.restore();
   }

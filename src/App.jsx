@@ -19,6 +19,7 @@ export default function App() {
   const today = dayKey(Date.now());
   const [period, setPeriod] = useState("7d");
   const [activePage, setActivePage] = useState("overview");
+  const [networkFocus, setNetworkFocus] = useState(null);
   const [customStart, setCustomStart] = useState(dayKey(Date.now() - 6 * DAY));
   const [customEnd, setCustomEnd] = useState(today);
   const [query, setQuery] = useState("");
@@ -74,6 +75,11 @@ export default function App() {
     }
   }
 
+  function handlePageChange(nextPage) {
+    if (nextPage !== activePage) setNetworkFocus(null);
+    setActivePage(nextPage);
+  }
+
   const websiteProps = {
     visibleDomains, query, setQuery, sort, setSort, loading, exportCsv,
     activitySessions, filteredActivity, totalSeconds, totalSessions, totalVisits, uniqueSites,
@@ -86,8 +92,24 @@ export default function App() {
     }} />,
     websites: <Websites {...websiteProps} />,
     time: <TimeAnalytics {...{ totalSeconds, totalVisits, hourlyData, domains, theme: settings.theme }} />,
-    network: <NetworkUsage period={period} rangeStart={range.start} rangeEnd={range.end} requestSummary={requestSummary} theme={settings.theme} />,
-    ads: <AdsTrackers />,
+    network: <NetworkUsage
+      key={networkFocus ? `network-${networkFocus.id}` : "network"}
+      period={period}
+      rangeStart={range.start}
+      rangeEnd={range.end}
+      requestSummary={requestSummary}
+      theme={settings.theme}
+      initialPageDomain={networkFocus?.pageDomain}
+    />,
+    ads: <AdsTrackers
+      period={period}
+      rangeStart={range.start}
+      rangeEnd={range.end}
+      onOpenPageSite={(pageDomain) => {
+        setNetworkFocus((current) => ({ id: (current?.id || 0) + 1, pageDomain }));
+        setActivePage("network");
+      }}
+    />,
     resources: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-400 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">Loading browser resources…</div>}>
       <BrowserResources />
     </Suspense>,
@@ -108,7 +130,7 @@ export default function App() {
     loading={loading}
     message={message}
     messageType={messageType}
-    onPageChange={setActivePage}
+    onPageChange={handlePageChange}
     pageContent={pageViews[activePage]}
     period={period}
     range={range}
