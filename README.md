@@ -28,7 +28,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 
 - Node.js 20.19+ or 22.12+ recommended.
 - npm.
-- Google Chrome or another Chromium browser that supports Manifest V3.
+- Google Chrome 102 or newer, or another Chromium browser of the same vintage that supports Manifest V3. The manifest declares `minimum_chrome_version: 102` because the extension relies on `chrome.storage.session` and on `chrome.scripting.executeScript()` with `world: "MAIN"`.
 
 ## Install dependencies
 
@@ -97,7 +97,31 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. Exports are generated locally in the browser as file downloads, and exported URLs have their query strings and fragments removed. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Site favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-site exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. Exports are generated locally in the browser as file downloads, and exported URLs have their query strings and fragments removed. The extension requests `http://` and `https://` host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. BrowseLedger does **not** request the `history` or `webNavigation` permissions: it never reads your browsing history, and history could not reconstruct time spent anyway. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Site favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-site exclusions are not currently configurable in the UI.
+
+## Permissions
+
+Every permission in `public/manifest.json` maps to a concrete feature, and nothing else is requested. `src/manifest.test.js` fails if an unused permission is added back.
+
+| Permission | Why it is needed |
+| --- | --- |
+| `storage` | Settings, the daily-retention marker and the in-memory session record. |
+| `alarms` | The periodic session flush and the once-a-day throttled retention cleanup. |
+| `idle` | Pauses active-tab timing after 60 seconds without input, or when the screen locks. |
+| `webRequest` | Observes completed HTTP(S) responses — URL, status, size, resource type and initiator — for the Network usage page. |
+| `favicon` | Reads site favicons through Chromium's `/_favicon/` endpoint instead of a third-party service. |
+| `scripting` | The Browser Resources page injects a read-only sampler to read a tab's JavaScript heap estimate. |
+| `http://*/*`, `https://*/*` (host) | Grants `webRequest` visibility over page and request URLs, plus `tab.url`/`tab.title` for http(s) tabs and the `scripting`/`favicon` targets. This is the core of the feature set. |
+| `management` (optional) | Only requested when the user asks the Ads & trackers page to list installed blockers. |
+
+Deliberately **not** requested:
+
+- **`history`** — BrowseLedger never reads browser history. It is one of the most sensitive permissions, it would contradict the local-first story, and history cannot reconstruct time spent on a page anyway.
+- **`webNavigation`** — no `chrome.webNavigation` call exists; tab navigation is already tracked through `chrome.tabs` events and `webRequest`.
+- **`tabs`** — host permissions already expose `tab.url`, `tab.title` and `changeInfo.url` for every http(s) tab, which is all the code reads. Non-http tabs (`chrome://`, `about:`) are excluded from tracking regardless.
+- **`<all_urls>`** — narrowed to `http://*/*` and `https://*/*`. Every `webRequest` listener already discards non-http(s) traffic, and `file://`/`ftp://` pages are not tracked, so the extra schemes bought nothing.
+
+Host access is still broad because request metadata is the feature. It is granted at install time rather than through `optional_host_permissions` so network tracking works out of the box; users who prefer to can revoke site access in Chrome's extension settings, after which BrowseLedger stops collecting rather than failing loudly.
 
 ## Project structure
 
@@ -160,6 +184,7 @@ BrowseLedger/
 │   │       └── Settings.jsx
 │   ├── App.jsx
 │   ├── main.jsx
+│   ├── manifest.test.js
 │   ├── popup/
 │   │   └── popup.jsx
 │   ├── lib/
@@ -181,7 +206,7 @@ BrowseLedger/
 └── vite.config.js
 ```
 
-Dashboard and popup styling uses Tailwind utility classes directly in their React components. `src/index.css` only loads Tailwind's generated utilities; it contains no app-specific styles.
+Dashboard and popup styling uses Tailwind utility classes directly in their React components. `src/index.css` loads Tailwind's generated utilities and adds the shared keyboard `focus-visible` outline rules; it contains no other app-specific styles.
 
 ## Roadmap
 

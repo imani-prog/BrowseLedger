@@ -4,22 +4,21 @@
   "short_name": "BrowseLedger",
   "version": "0.1.0",
   "description": "Private, local-first insights into your browsing activity.",
+  "minimum_chrome_version": "102",
   "permissions": [
-    "tabs",
     "idle",
     "scripting",
     "favicon",
-    "history",
     "storage",
     "alarms",
-    "webNavigation",
     "webRequest"
   ],
   "optional_permissions": [
     "management"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "background.js",

@@ -580,10 +580,10 @@ chrome.webRequest.onCompleted.addListener((details) => {
     if (!shouldTrackDomain(settings, domain)) return;
     queueRequestRecord(record);
   }).catch((error) => console.error("BrowseLedger request settings failed:", error));
-}, { urls: ["<all_urls>"] }, ["responseHeaders"]);
+}, { urls: ["http://*/*", "https://*/*"] }, ["responseHeaders"]);
 
 chrome.webRequest.onErrorOccurred.addListener((details) => {
   requestStartTimes.delete(details.requestId);
-}, { urls: ["<all_urls>"] });
+}, { urls: ["http://*/*", "https://*/*"] });
 
 getSettings().catch((error) => console.error("BrowseLedger settings load failed:", error));

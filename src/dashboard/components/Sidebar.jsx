@@ -33,7 +33,7 @@ export default function Sidebar({ activePage, onPageChange, mobileOpen = false, 
       <div className="rounded-[10px] border border-slate-700 bg-slate-900 p-3.5 text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-50 group-data-[theme=light]:text-gray-600">
         <ShieldCheck size={19} />
         <strong className="mt-2 mb-1 block text-[13px] text-slate-200 group-data-[theme=light]:text-gray-800">Your data stays here</strong>
-        <p className="m-0 text-xs leading-[1.55] text-slate-400 group-data-[theme=light]:text-gray-600">Activity records are stored locally in this browser.</p>
+        <p className="m-0 text-xs leading-[1.55] text-slate-400 group-data-[theme=light]:text-gray-600">BrowseLedger needs site access only to read page URLs and response sizes on this device. It never reads your browser history and never sends data anywhere.</p>
       </div>
       <div className="px-2 pt-4.25 text-xs text-slate-400 group-data-[theme=light]:text-gray-600">BrowseLedger v0.1.0</div>
     </div>
