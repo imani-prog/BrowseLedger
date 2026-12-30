@@ -83,7 +83,6 @@ function renderPage(props = {}) {
 }
 
 beforeEach(() => {
-  delete globalThis.chrome;
   getTrackerSummary.mockReset();
   getRequestRecordsFiltered.mockReset();
   downloadNetworkCsv.mockReset();
@@ -98,7 +97,7 @@ test("loads the period summary and renders metric cards, tables and categories",
   expect(screen.getByRole("heading", { name: "Third-party sites pages contacted" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Page sites contacting the most third parties" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "What this page can and cannot show" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Check installed ad blockers (optional)" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: /Check installed ad blockers/i })).not.toBeInTheDocument();
   expect(screen.getByText("Loading observed third-party request sites…")).toBeInTheDocument();
   expect(screen.getByText("Loading page-site ranking…")).toBeInTheDocument();
   await screen.findByText("Third-party sites pages contacted");
@@ -213,9 +212,6 @@ test("an empty range shows zero metrics and explains why the tables are empty", 
   expect(screen.getByText("No network requests were recorded for this date range.")).toBeInTheDocument();
   expect(screen.getByText("No page requests were observed in this range.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export third-party CSV" })).toBeDisabled();
-  // The installed-blocker check is disabled outside the extension.
-  expect(screen.getByRole("button", { name: "Check installed blockers" })).toBeDisabled();
-  expect(screen.getByText("Available when BrowseLedger is loaded as the installed Chromium extension.")).toBeInTheDocument();
 });
 
 test("a first-party-only range explains that no third-party requests were observed", async () => {
@@ -227,66 +223,11 @@ test("a first-party-only range explains that no third-party requests were observ
   expect(screen.getByText("No page site loaded a third-party request in this range.")).toBeInTheDocument();
 });
 
-test("summary load failures leave the blocker check usable and show an alert", async () => {
+test("summary load failures show an alert and keep the explanatory card", async () => {
   getTrackerSummary.mockRejectedValue(new Error("Database blocked"));
   renderPage();
 
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Could not load third-party summary: Database blocked");
-  expect(screen.getByRole("button", { name: "Check installed blockers" })).toBeInTheDocument();
-});
-
-test("checking installed blockers requests optional permission and lists recognized extensions", async () => {
-  getTrackerSummary.mockResolvedValue(SUMMARY);
-  const permissionsContains = vi.fn().mockResolvedValue(false);
-  const permissionsRequest = vi.fn().mockResolvedValue(true);
-  const getAll = vi.fn().mockResolvedValue([
-    {
-      id: "ddkjiahejlhfcafbddmgiahcphecmpfh",
-      name: "uBlock Origin Lite",
-      type: "extension",
-      enabled: true
-    }
-  ]);
-  globalThis.chrome = {
-    runtime: { id: "browseledger-test", getURL: (path) => `chrome-extension://browseledger-test${path}` },
-    permissions: { contains: permissionsContains, request: permissionsRequest },
-    management: { getAll }
-  };
-
-  renderPage();
-  await screen.findByText("Third-party sites pages contacted");
-
-  const button = screen.getByRole("button", { name: "Check installed blockers" });
-  await waitFor(() => expect(button).toBeEnabled());
-  fireEvent.click(button);
-
-  await screen.findByText("uBlock Origin Lite (enabled)");
-  expect(permissionsContains).toHaveBeenCalledWith({ permissions: ["management"] });
-  expect(permissionsRequest).toHaveBeenCalledWith({ permissions: ["management"] });
-  expect(getAll).toHaveBeenCalled();
-});
-
-test("declining the optional permission shows guidance and a store link", async () => {
-  getTrackerSummary.mockResolvedValue(SUMMARY);
-  globalThis.chrome = {
-    runtime: { id: "browseledger-test", getURL: (path) => `chrome-extension://browseledger-test${path}` },
-    permissions: {
-      contains: vi.fn().mockResolvedValue(false),
-      request: vi.fn().mockResolvedValue(false)
-    },
-    management: { getAll: vi.fn() }
-  };
-
-  renderPage();
-  await screen.findByText("Third-party sites pages contacted");
-  const button = screen.getByRole("button", { name: "Check installed blockers" });
-  await waitFor(() => expect(button).toBeEnabled());
-  fireEvent.click(button);
-
-  await screen.findByText(/Permission was not granted/);
-  expect(screen.getByRole("link", { name: "Chrome Web Store" })).toHaveAttribute(
-    "href",
-    "https://chromewebstore.google.com/search/ad%20blocker"
-  );
+  expect(screen.getByRole("heading", { name: "What this page can and cannot show" })).toBeInTheDocument();
 });

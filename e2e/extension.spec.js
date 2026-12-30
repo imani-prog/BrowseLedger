@@ -31,7 +31,7 @@ test.describe("extension smoke tests", () => {
       "storage",
       "webRequest"
     ]);
-    expect(manifest.optional_permissions).toEqual(["management"]);
+    expect(manifest.optional_permissions).toBeUndefined();
     expect([...manifest.host_permissions].sort()).toEqual(["http://*/*", "https://*/*"]);
     expect(manifest.minimum_chrome_version).toBe("102");
     expect(manifest.manifest_version).toBe(3);
@@ -90,7 +90,7 @@ test.describe("extension smoke tests", () => {
     await page.close();
   });
 
-  test("the Third-party requests page renders its observed-request summary and blocker check", async () => {
+  test("the Third-party requests page renders its observed-request summary", async () => {
     const extensionId = await getExtensionId(context);
     const page = await context.newPage();
     const errors = trackErrors(page);
@@ -102,8 +102,8 @@ test.describe("extension smoke tests", () => {
     await expect(page.getByRole("region", { name: "Third-party request summary" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Third-party sites pages contacted" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What this page can and cannot show" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Check installed ad blockers (optional)" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check installed blockers" })).toBeEnabled();
+    await expect(page.getByRole("heading", { name: "Check installed ad blockers (optional)" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Check installed blockers" })).toHaveCount(0);
 
     expect(errors).toEqual([]);
     await page.close();

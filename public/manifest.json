@@ -13,9 +13,6 @@
     "alarms",
     "webRequest"
   ],
-  "optional_permissions": [
-    "management"
-  ],
   "host_permissions": [
     "http://*/*",
     "https://*/*"
