@@ -371,6 +371,39 @@ function getRequestComparator(sort) {
     || (Number(b.id) || 0) - (Number(a.id) || 0);
 }
 
+function createRequestFilter({
+  query = "",
+  party = "all",
+  pageDomain = "",
+  requestDomain = "",
+  tabId = null
+} = {}) {
+  const normalizedQuery = String(query || "").trim().toLowerCase();
+  const normalizedParty = ["first-party", "third-party", "unknown"].includes(party) ? party : "all";
+  const normalizedPageDomain = normalizeRequestDomain(pageDomain);
+  const normalizedRequestDomain = normalizeRequestDomain(requestDomain);
+  const parsedTabId = tabId === null || tabId === undefined || tabId === "" ? NaN : Number(tabId);
+  const normalizedTabId = Number.isInteger(parsedTabId) && parsedTabId >= 0 ? parsedTabId : null;
+
+  return (record) => {
+    if (!record || record.error) return false;
+    const attribution = describeRequestAttribution(record);
+    if (normalizedTabId !== null && Number(record.tabId) !== normalizedTabId) return false;
+    if (normalizedRequestDomain && attribution.requestDomain !== normalizedRequestDomain) return false;
+    if (normalizedPageDomain && attribution.pageDomain !== normalizedPageDomain) return false;
+    if (normalizedParty !== "all" && attribution.party !== normalizedParty) return false;
+    if (normalizedQuery) {
+      const haystack = [
+        record.url, record.resourceType, record.statusCode, record.tabId, record.frameId,
+        record.initiator, record.documentUrl, record.tabUrl,
+        attribution.requestDomain, attribution.pageDomain, attribution.pageUrl, attribution.party
+      ].join(" ").toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
+    return true;
+  };
+}
+
 export async function getRequestsPage({
   rangeStart,
   rangeEnd,
@@ -389,12 +422,7 @@ export async function getRequestsPage({
     return { records: [], totalCount: 0, page: 1, pageSize: normalizedPageSize, pageCount: 1 };
   }
 
-  const normalizedQuery = String(query || "").trim().toLowerCase();
-  const normalizedParty = ["first-party", "third-party", "unknown"].includes(party) ? party : "all";
-  const normalizedPageDomain = normalizeRequestDomain(pageDomain);
-  const normalizedRequestDomain = normalizeRequestDomain(requestDomain);
-  const parsedTabId = tabId === null || tabId === undefined || tabId === "" ? NaN : Number(tabId);
-  const normalizedTabId = Number.isInteger(parsedTabId) && parsedTabId >= 0 ? parsedTabId : null;
+  const matchesFilters = createRequestFilter({ query, party, pageDomain, requestDomain, tabId });
   const compare = getRequestComparator(sort);
   const offset = (requestedPage - 1) * normalizedPageSize;
   const limit = offset + normalizedPageSize;
@@ -402,20 +430,7 @@ export async function getRequestsPage({
   let totalCount = 0;
 
   const considerRecord = (record) => {
-    if (!record || record.error) return;
-    const attribution = describeRequestAttribution(record);
-    if (normalizedTabId !== null && Number(record.tabId) !== normalizedTabId) return;
-    if (normalizedRequestDomain && attribution.requestDomain !== normalizedRequestDomain) return;
-    if (normalizedPageDomain && attribution.pageDomain !== normalizedPageDomain) return;
-    if (normalizedParty !== "all" && attribution.party !== normalizedParty) return;
-    if (normalizedQuery) {
-      const haystack = [
-        record.url, record.resourceType, record.statusCode, record.tabId, record.frameId,
-        record.initiator, record.documentUrl, record.tabUrl,
-        attribution.requestDomain, attribution.pageDomain, attribution.pageUrl, attribution.party
-      ].join(" ").toLowerCase();
-      if (!haystack.includes(normalizedQuery)) return;
-    }
+    if (!matchesFilters(record)) return;
     totalCount += 1;
     if (topRecords.length === limit && compare(record, topRecords[topRecords.length - 1]) >= 0) return;
     let low = 0;
@@ -444,6 +459,26 @@ export async function getRequestsPage({
     pageSize: normalizedPageSize,
     pageCount
   };
+}
+
+/** All matching request records for a range, sorted with the shared request comparator. */
+export async function getRequestRecordsFiltered({
+  rangeStart,
+  rangeEnd,
+  query = "",
+  sort = "recent",
+  party = "all",
+  pageDomain = ""
+} = {}) {
+  if (!isValidRange(rangeStart, rangeEnd)) return [];
+  const matchesFilters = createRequestFilter({ query, party, pageDomain });
+  const compare = getRequestComparator(sort);
+  const records = [];
+  const keyRange = IDBKeyRange.bound(rangeStart, rangeEnd, false, true);
+  await scanIndex(REQUEST_STORE, "startedAt", keyRange, "next", (record) => {
+    if (matchesFilters(record)) records.push(record);
+  });
+  return records.sort(compare);
 }
 
 export async function getRequestRecordsInRange(rangeStart, rangeEnd) {

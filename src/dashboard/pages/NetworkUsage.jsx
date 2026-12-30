@@ -8,7 +8,7 @@ import {
 import { ChartDataTable, EmptyState, StatCard, WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import { formatBytes } from "../dashboardUtils.js";
 import { describeRequestAttribution } from "../../lib/requestAttribution.js";
-import { getPageRequestBreakdown, getRequestsPage, getRequestRecordsInRange } from "../../lib/db.js";
+import { getPageRequestBreakdown, getRequestsPage, getRequestRecordsFiltered } from "../../lib/db.js";
 import { downloadNetworkCsv } from "../utils/exports.js";
 
 function getRequestPath(url) {
@@ -166,8 +166,19 @@ export default function NetworkUsage({ period, rangeStart, rangeEnd, requestSumm
     setExporting(true);
     setExportError("");
     try {
-      const records = await getRequestRecordsInRange(rangeStart, rangeEnd);
-      downloadNetworkCsv(records, period || "range");
+      const records = await getRequestRecordsFiltered({
+        rangeStart,
+        rangeEnd,
+        query: requestQuery,
+        sort: requestSort,
+        party: partyFilter,
+        pageDomain: pageFilter === "all" ? "" : pageFilter
+      });
+      downloadNetworkCsv(records, {
+        period: period || "range",
+        rangeStart,
+        rangeEnd
+      });
     } catch (error) {
       setExportError(`Could not export network CSV: ${error.message}`);
     } finally {

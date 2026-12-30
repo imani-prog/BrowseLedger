@@ -52,13 +52,23 @@ export default function App() {
   } = dashboardData;
 
   function exportCsv() {
-    downloadCsv(domains, period);
+    downloadCsv(visibleDomains, {
+      period,
+      query,
+      sort,
+      rangeStart: range.start,
+      rangeEnd: range.end
+    });
   }
 
   async function exportJson(activityRecords, selectedPeriod) {
     try {
       const networkRecords = await getRequestRecordsInRange(range.start, range.end);
-      downloadJson(activityRecords, networkRecords, selectedPeriod);
+      downloadJson(activityRecords, networkRecords, {
+        period: selectedPeriod,
+        rangeStart: range.start,
+        rangeEnd: range.end
+      });
     } catch (error) {
       setMessage(`Could not export JSON report: ${error.message}`, "error");
     }

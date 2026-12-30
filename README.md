@@ -20,7 +20,7 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Network breakdowns by date, page site, request site, resource type and recent request, using partial response `Content-Length` estimates. Requests recorded with page site context show first-party versus third-party attribution using registrable sites, and each page site can be expanded to see the request sites and resource types it loaded.
 - An Ads & trackers page that can check for common installed blockers after explicit permission, offers a Chrome Web Store link when none are recognized, and explains that blocker totals are not exposed to extensions.
 - Insights combines period comparisons, plain-language activity summaries and the largest site time changes. Comparisons use the immediately preceding interval of equal length; when it has no activity, the page explains that comparisons are unavailable and still shows current site changes against zero.
-- Site CSV, network CSV and JSON report exports, plus pause/resume tracking, configurable data retention and clear-local-data controls.
+- Site CSV, network CSV and JSON report exports with local timestamps, spreadsheet formula-injection protection and URL query-string redaction, plus pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
@@ -72,6 +72,17 @@ IndexedDB database: `browseledger`
 
 Settings, including the selected theme, are stored in `chrome.storage.local`. The active session checkpoint is stored in `chrome.storage.session`. The light theme is used unless dark mode is selected. Stored settings are merged with defaults and validated on read and save. Settings changes are merged with the latest stored value at write time and serialized across open dashboard and popup views; the UI rolls back optimistic changes and shows an error if saving fails. Expired records are pruned on startup/install and by a daily retention alarm throttled to roughly once per day.
 
+## Exports
+
+- **Site CSV** exports the currently filtered site list, so an active search is respected; when a search is active the filename ends with `_filtered`. Columns: `site`, `time_spent_seconds`, `sessions`, `tracked_intervals`, `last_tracked_at`.
+- **Network CSV** exports the requests matching the current Network page filters (search query, party, page site and sort order), keeping request/page attribution and response metadata.
+- **JSON report** includes all activity and network records for the selected date range plus a title, generation time and date range.
+- Filenames carry the selected date range, for example `browseledger_sites_2026-12-24_to_2026-12-30.csv`, falling back to the period name when no range is available.
+- Dates are written as local `YYYY-MM-DD HH:MM:SS` values with no timezone suffix (`Z`). Missing or invalid timestamps become empty cells instead of failing the export.
+- CSV string cells that start with `=`, `+`, `-` or `@` are prefixed with a single quote so spreadsheet applications treat them as text; numeric cells (including negative numbers) stay numeric.
+- Query strings and fragments are removed from exported URLs in both CSV and JSON because they often contain tokens; sites and paths are preserved.
+- Downloads append the anchor to the document, click it, remove the anchor, and revoke the object URL after a short delay for broader browser compatibility.
+
 ## Measurement limitations — read before relying on the numbers
 
 - **Time spent is an estimate.** BrowseLedger attributes elapsed time to the active tab while the browser window is focused and Chrome reports recent user activity. Tracking pauses after 60 seconds without keyboard or mouse input or immediately when the screen is locked. Reading without input for over a minute may be undercounted; the extension does not measure gaze, attention, scrolling or whether the user is actually reading. BrowseLedger saves tracked time about once per minute, which limits lost data if its background process is suspended but can cause small timing inaccuracies around tab switches and browser lifecycle events. Merged sessions are a heuristic based on those saved intervals and a 30-second gap threshold; older records without a saved tab ID are grouped by site.
@@ -86,7 +97,7 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 ## Privacy
 
-BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Site favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-site exclusions are not currently configurable in the UI.
+BrowseLedger does not transmit browsing records to a server. Activity and request records stay in the browser's local IndexedDB; settings stay in extension storage. Exports are generated locally in the browser as file downloads, and exported URLs have their query strings and fragments removed. The extension requests broad host access so it can observe network request metadata across websites; this is why the browser may say it “has access to this site.” That message describes the extension's access to a page, not the site's access to BrowseLedger's stored data. Users can limit site access in the browser's extension settings, though tracking and request details may then be unavailable on restricted sites. The Ads & trackers page requests optional `management` permission only when the user asks it to check for installed blockers; extension names are checked locally and are not saved or transmitted. This permission does not provide blockers' private block counts. BrowseLedger uses Chrome's idle state (active, idle or locked) to pause active-tab timing; this observes state only and does not collect keystrokes or pointer data. While the Browser Resources page is open, it injects a read-only sampler into eligible tabs to read their JavaScript heap estimate; these live samples are not saved. Site favicons are read through Chromium's favicon API, not a third-party service. Tracking can be paused and records can be cleared from the dashboard. Retention can be configured in Settings; per-site exclusions are not currently configurable in the UI.
 
 ## Project structure
 
@@ -135,7 +146,8 @@ BrowseLedger/
 │   │   │   ├── insightComparisons.test.js
 │   │   │   ├── sessionTiming.test.js
 │   │   │   ├── trackingPolicy.test.js
-│   │   │   └── exports.js
+│   │   │   ├── exports.js
+│   │   │   └── exports.test.js
 │   │   └── pages/
 │   │       ├── Overview.jsx
 │   │       ├── Websites.jsx
