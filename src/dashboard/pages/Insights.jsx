@@ -200,12 +200,12 @@ export default function Insights({
       </div>
     </section>
 
-    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="period-changes-heading">
+    <section className="mb-5 p-5" aria-labelledby="period-changes-heading">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-500/10 text-indigo-300 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-700"><BarChart3 size={18} aria-hidden="true" /></span>
+        <span className="grid size-9 shrink-0 place-items-center text-indigo-300 group-data-[theme=light]:text-indigo-700"><BarChart3 size={18} aria-hidden="true" /></span>
         <div className="min-w-0">
           <h2 id="period-changes-heading" className="m-0 text-base font-bold">Period changes</h2>
-          <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>Compared with the immediately preceding period of equal length</p>
+
         </div>
       </div>
 
