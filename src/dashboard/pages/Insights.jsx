@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight,
-  Clock3, Download, Globe2, Info, Minus, MousePointerClick, ShieldCheck, Sparkles, Timer
+  Clock3, Download, Globe2, Info, Minus, MousePointerClick, ShieldCheck, Timer
 } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import InsightsExportDialog from "../components/InsightsExportDialog.jsx";
@@ -10,6 +10,7 @@ import { getActivitySiteDomain } from "../../lib/siteDomains.js";
 
 const CARD_CLASS = "rounded-[14px] border border-slate-700 bg-slate-900 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white";
 const MUTED_CLASS = "text-slate-400 group-data-[theme=light]:text-gray-600";
+// eslint-disable-next-line no-unused-vars
 const SUBTLE_CARD_CLASS = "rounded-xl border border-slate-700/80 bg-slate-900/60 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-slate-50/70";
 
 const BEHAVIOR_ICONS = {
@@ -241,9 +242,9 @@ export default function Insights({
       </div>}
     </section>
 
-    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="behavior-patterns-heading">
+    <section className={`mb-5 p-5 `} aria-labelledby="behavior-patterns-heading">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Activity size={18} aria-hidden="true" /></span>
+        <span className="grid size-9 shrink-0 place-items-center  text-blue-300 group-data-[theme=light]:text-blue-700"><Activity size={18} aria-hidden="true" /></span>
         <div className="min-w-0">
           <h2 id="behavior-patterns-heading" className="m-0 text-base font-bold">Behavior patterns</h2>
           <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>A plain-language view of when and how you browsed in this period</p>
@@ -253,9 +254,9 @@ export default function Insights({
       <div className="mt-4 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[600px]:grid-cols-1">
         {behaviorCards.map((card) => {
           const Icon = BEHAVIOR_ICONS[card.key];
-          return <article key={card.key} className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          return <article key={card.key} className={`p-4 ${CARD_CLASS}`}>
             <div className="flex items-center gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Icon size={14} aria-hidden="true" /></span>
+              <span className="grid size-7 shrink-0 place-items-center text-blue-300 group-data-[theme=light]:text-blue-700"><Icon size={14} aria-hidden="true" /></span>
               <h3 className={`m-0 text-xs font-semibold ${MUTED_CLASS}`}>{card.label}</h3>
             </div>
             <strong className="mt-3 block truncate text-lg font-[720] tracking-[-0.2px]" title={card.value}>{card.value}</strong>
@@ -265,10 +266,10 @@ export default function Insights({
       </div>
     </section>
 
-    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="site-distribution-heading">
+    <section className={`mb-5 p-5 `} aria-labelledby="site-distribution-heading">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Globe2 size={18} aria-hidden="true" /></span>
+          <span className="grid size-9 shrink-0 place-items-center text-blue-300 group-data-[theme=light]:text-blue-700"><Globe2 size={18} aria-hidden="true" /></span>
           <div className="min-w-0">
             <h2 id="site-distribution-heading" className="m-0 text-base font-bold">Site distribution</h2>
             <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>How your tracked time was spread across sites in the selected period</p>
@@ -281,7 +282,7 @@ export default function Insights({
 
       {siteAnalysis.topSite ? <>
         <div className="mt-4 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[600px]:grid-cols-1">
-          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          <div className={`p-4 ${CARD_CLASS}`}>
             <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>Leading site</span>
             <div className="mt-2 flex min-w-0 items-center gap-2">
               <WebsiteFavicon domain={siteAnalysis.topSite.domain} pageUrl={leadingSiteUrl} />
@@ -292,7 +293,7 @@ export default function Insights({
             </p>
           </div>
 
-          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          <div className={`p-4 ${CARD_CLASS}`}>
             <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>
               {siteAnalysis.topThreeCount === 1 ? "Top site" : `Top ${siteAnalysis.topThreeCount} sites`}
             </span>
@@ -302,7 +303,7 @@ export default function Insights({
             </p>
           </div>
 
-          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          <div className={`p-4 ${CARD_CLASS}`}>
             <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>Remaining sites</span>
             <strong className="mt-2 block text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">
               {siteAnalysis.remainingSiteCount ? siteAnalysis.remainingSiteCount.toLocaleString() : "None"}
@@ -310,7 +311,7 @@ export default function Insights({
             <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>{remainingSitesNote}</p>
           </div>
 
-          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          <div className={`p-4 ${CARD_CLASS}`}>
             <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>New vs returning</span>
             <strong className="mt-2 block text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">
               {siteAnalysis.newSiteCount.toLocaleString()} new
@@ -318,16 +319,16 @@ export default function Insights({
             <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>{returningNote}</p>
           </div>
         </div>
-
+{/* 
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-3.5 py-3 text-indigo-100 group-data-[theme=light]:border-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-900">
           <Sparkles size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
             <span className="block text-[10px] font-semibold uppercase tracking-[0.45px] opacity-80">Analysis</span>
             <p className="mt-0.5 mb-0 text-xs leading-relaxed">{siteAnalysis.summary}</p>
           </div>
-        </div>
+        </div> */}
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-700/80 group-data-[theme=light]:border-gray-200">
+        <div className="mt-4 overflow-hidden bg-white rounded-xl border border-slate-700/80 group-data-[theme=light]:border-gray-200">
           <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-slate-700/80 px-4 py-3 group-data-[theme=light]:border-gray-200">
             <div>
               <h3 className="m-0 text-sm font-bold">Where your time went</h3>
@@ -339,7 +340,7 @@ export default function Insights({
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1020px] border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
+            <table className="w-full min-w-255 border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
               <caption className="sr-only">Site distribution ranked by estimated active-tab time, with share, sessions, tracked intervals, average session, active days and average active day</caption>
               <thead>
                 <tr>
@@ -351,7 +352,7 @@ export default function Insights({
                   <td className="border-b border-slate-800 px-3 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">
                     <div className="flex min-w-0 items-center gap-2.25">
                       <WebsiteFavicon domain={site.domain} pageUrl={siteUrls.get(site.domain)} />
-                      <strong className="max-w-[300px] truncate font-semibold text-slate-200 group-data-[theme=light]:text-gray-800" title={site.domain}>{site.domain}</strong>
+                      <strong className="max-w-75 truncate font-semibold text-slate-200 group-data-[theme=light]:text-gray-800" title={site.domain}>{site.domain}</strong>
                     </div>
                   </td>
                   <td className="border-b border-slate-800 px-3 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatSegmentDuration(site.seconds)}</td>
