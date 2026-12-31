@@ -2,7 +2,7 @@
 
 **Private, local-first browser analytics for Chromium.**
 
-BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts and IndexedDB. It includes a compact popup and a full dashboard for exploring browsing activity, network requests, browser resources and local data controls.
+BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX, Vite, Tailwind CSS, Recharts, jsPDF and IndexedDB. It includes a compact popup and a full dashboard for exploring browsing activity, network requests, browser resources and local data controls.
 
 ## Features
 
@@ -19,8 +19,8 @@ BrowseLedger is a Manifest V3 browser extension built with JavaScript, React JSX
 - Browsing-time and active-hour charts.
 - Network breakdowns by date, page site, request site, resource type and recent request, using partial response `Content-Length` estimates. Requests recorded with page site context show first-party versus third-party attribution using registrable sites, and each page site can be expanded to see the request sites and resource types it loaded.
 - A Third-party requests page summarising observed third-party requests for the selected date range: requests are third-party when the request's registrable site differs from the attributed page site (unattributed requests are excluded), grouped by request site and page site. It includes a recognized-only filter for a small bundled list of common ad, analytics and social domains (matched by registrable site as a heuristic, not a behavioral tracker list), page sites ranked by third-party activity with drill-down into Network usage, a third-party CSV export, skeleton placeholders while loading, and a short explanation of what can and cannot be measured.
-- Insights combines period comparisons, plain-language activity summaries and the largest site time changes. Comparisons use the immediately preceding interval of equal length; when that period has no activity, the page still shows the selected period's comparison cards against a zero baseline and explains that percentage comparisons are unavailable rather than hiding the section.
-- Site CSV, network CSV and JSON report exports with local timestamps, spreadsheet formula-injection protection and URL query-string redaction, plus pause/resume tracking, configurable data retention and clear-local-data controls.
+- Insights combines a period summary, comparisons, plain-language behavior patterns and ranked site activity in a dashboard-style layout. Comparisons use the immediately preceding interval of equal length; when that period has no activity, the page still shows the selected period's comparison cards against a zero baseline and explains that percentage comparisons are unavailable rather than hiding the section. Each site shows its time share, sessions, active days and change from the previous period. A single **Export report** button opens a preview dialog where you can inspect the formal PDF document, CSV data or JSON report before downloading.
+- Insights exports are previewed before download in a single dialog with PDF report, CSV and JSON formats. The PDF is a formal, locally generated A4 document with numbered sections, standard navy/slate typography, aligned tables, page numbers and a generated timestamp; the CSV contains structured summary/comparison/behavior/site sections; the JSON adds the structured insights alongside all activity and network records. Site CSV, network CSV and existing JSON exports keep local timestamps, spreadsheet formula-injection protection and URL query-string redaction, alongside pause/resume tracking, configurable data retention and clear-local-data controls.
 - Light theme by default, with a persistent dark-mode option shared by the dashboard and popup.
 - No account, backend or analytics service.
 
@@ -79,7 +79,8 @@ The test suite covers the riskiest code paths:
 - **IndexedDB layer** (`src/lib/database.test.js`) exercises the real schema: store/index creation, idempotent schema application, `versionchange` handling, retention cutoffs and close/reopen survival.
 - **Settings** (`src/lib/db.settings.test.js`) covers write-time merge, cross-view serialization, rollback-free failure handling and corrupted-storage fallback to defaults.
 - **Ranges and comparisons** (`src/dashboard/utils/activityRanges.test.js`, `src/dashboard/dashboardUtils.test.js`, `src/dashboard/utils/insightComparisons.test.js`) cover overlap clipping, local-day/hour splitting including DST, and previous-period comparisons.
-- **Exports** (`src/dashboard/utils/exports.test.js`) cover CSV formula-injection neutralisation, URL query/fragment redaction, timestamp formatting and filename generation.
+- **Exports** (`src/dashboard/utils/exports.test.js`, `src/dashboard/utils/insightsReport.test.js`, `src/dashboard/utils/insightsPdf.test.js`) cover CSV formula-injection neutralisation, URL query/fragment redaction, timestamp formatting, filename generation, structured insights, report CSV sections and PDF generation.
+- **Insights UI** (`src/dashboard/pages/Insights.test.jsx`) covers zero-baseline comparisons, behavior summaries, site rankings, the single-button export dialog, live PDF/CSV/JSON previews, format downloads and export error states.
 - **UI components** (`src/dashboard/Dashboard.test.jsx`, `src/popup/popup.test.jsx`) run in jsdom with Testing Library: navigation and `aria-current`, the mobile drawer and Escape handling, theming, live-region roles, optimistic settings updates with rollback, and the popup's today-only queries.
 - **Manifest guard** (`src/manifest.test.js`) fails if permissions or host access drift from what this README documents.
 
@@ -100,7 +101,9 @@ Settings, including the selected theme, are stored in `chrome.storage.local`. Th
 
 - **Site CSV** exports the currently filtered site list, so an active search is respected; when a search is active the filename ends with `_filtered`. Columns: `site`, `time_spent_seconds`, `sessions`, `tracked_intervals`, `last_tracked_at`.
 - **Network CSV** exports the requests matching the current Network page filters (search query, party, page site and sort order), keeping request/page attribution and response metadata.
-- **JSON report** includes all activity and network records for the selected date range plus a title, generation time and date range.
+- **Insights CSV** exports a structured report with separate sections for summary metrics, period changes, behavior patterns, every ranked site and measurement notes. Column values stay numeric where possible so the file remains spreadsheet-friendly.
+- **Insights PDF** downloads a formal, print-ready A4 report generated locally with jsPDF. It is a plain document rather than a card layout: a title block, report metadata, numbered sections for the executive summary, period comparisons, behavior patterns, site activity and notes, aligned ruled tables, standard navy/slate colours, page numbers and a generated timestamp. All text is rendered from aggregated local data; raw URLs are not included.
+- **JSON report** includes all activity and network records for the selected date range plus a title, generation time and date range. When exported from Insights it adds a structured `insights` section with the same summary, comparisons, behavior patterns and site rankings used by the CSV and PDF reports, and all Insights exports share the `browseledger_insights_<range>` filename pattern.
 - Filenames carry the selected date range, for example `browseledger_sites_2026-12-24_to_2026-12-30.csv`, falling back to the period name when no range is available.
 - Dates are written as local `YYYY-MM-DD HH:MM:SS` values with no timezone suffix (`Z`). Missing or invalid timestamps become empty cells instead of failing the export.
 - CSV string cells that start with `=`, `+`, `-` or `@` are prefixed with a single quote so spreadsheet applications treat them as text; numeric cells (including negative numbers) stay numeric.
@@ -179,6 +182,7 @@ BrowseLedger/
 │   │   ├── Dashboard.jsx
 │   │   ├── components/
 │   │   │   ├── DashboardComponents.jsx
+│   │   │   ├── InsightsExportDialog.jsx
 │   │   │   └── Sidebar.jsx
 │   │   ├── hooks/
 │   │   │   └── useDashboardData.js
@@ -191,6 +195,11 @@ BrowseLedger/
 │   │   │   ├── browserResources.test.js
 │   │   │   ├── insightComparisons.js
 │   │   │   ├── insightComparisons.test.js
+│   │   │   ├── insightsExport.js
+│   │   │   ├── insightsPdf.js
+│   │   │   ├── insightsPdf.test.js
+│   │   │   ├── insightsReport.js
+│   │   │   ├── insightsReport.test.js
 │   │   │   ├── sessionTiming.test.js
 │   │   │   ├── trackingPolicy.test.js
 │   │   │   ├── exports.js
@@ -204,6 +213,7 @@ BrowseLedger/
 │   │       ├── AdsTrackers.jsx
 │   │       ├── BrowserResources.jsx
 │   │       ├── Insights.jsx
+│   │       ├── Insights.test.jsx
 │   │       └── Settings.jsx
 │   ├── App.jsx
 │   ├── main.jsx

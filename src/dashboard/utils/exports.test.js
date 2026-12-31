@@ -7,6 +7,7 @@ import {
   buildSitesCsv,
   downloadCsv,
   downloadFile,
+  downloadJson,
   downloadNetworkCsv,
   formatDateLabel,
   formatTimestamp,
@@ -190,6 +191,34 @@ test("buildJsonReport includes a title, clean dates and redacted URLs", () => {
   assert.equal(report.activity[0].url, "https://a.com/x");
   assert.equal(report.network[0].url, "https://b.com/y");
   assert.ok(report.privacyNote.includes("Query strings"));
+});
+
+test("buildJsonReport includes an insights section when supplied", () => {
+  const report = JSON.parse(buildJsonReport(
+    [],
+    [],
+    {
+      period: "7d",
+      rangeStart: RANGE_START,
+      rangeEnd: RANGE_END,
+      insights: { title: "BrowseLedger insights report", summary: { trackedSeconds: 120 } }
+    }
+  ));
+  assert.equal(report.title, "BrowseLedger insights report");
+  assert.deepEqual(report.insights.summary, { trackedSeconds: 120 });
+});
+
+test("downloadJson uses the insights filename when an insights section is present", () => {
+  const state = withDownloadStubs(() => {
+    downloadJson([], [], {
+      period: "7d",
+      rangeStart: RANGE_START,
+      rangeEnd: RANGE_END,
+      insights: { title: "BrowseLedger insights report" }
+    });
+  });
+  assert.equal(state.anchor.download, "browseledger_insights_2026-12-24_to_2026-12-30.json");
+  state.restore();
 });
 
 test("downloadFile appends the anchor, clicks it, removes it and defers revocation", () => {

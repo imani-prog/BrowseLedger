@@ -7,6 +7,8 @@ import Settings from "./dashboard/pages/Settings.jsx";
 import TimeAnalytics from "./dashboard/pages/TimeAnalytics.jsx";
 import Websites from "./dashboard/pages/Websites.jsx";
 import { downloadCsv, downloadJson } from "./dashboard/utils/exports.js";
+import { downloadInsightsCsv } from "./dashboard/utils/insightsExport.js";
+import { downloadInsightsPdf } from "./dashboard/utils/insightsPdf.js";
 import { dayKey } from "./dashboard/dashboardUtils.js";
 import { getRequestRecordsInRange } from "./lib/db.js";
 import useDashboardData from "./dashboard/hooks/useDashboardData.js";
@@ -62,17 +64,22 @@ export default function App() {
     });
   }
 
-  async function exportJson(activityRecords, selectedPeriod) {
-    try {
-      const networkRecords = await getRequestRecordsInRange(range.start, range.end);
-      downloadJson(activityRecords, networkRecords, {
-        period: selectedPeriod,
-        rangeStart: range.start,
-        rangeEnd: range.end
-      });
-    } catch (error) {
-      setMessage(`Could not export JSON report: ${error.message}`, "error");
-    }
+  async function exportInsightsJson(report) {
+    const networkRecords = await getRequestRecordsInRange(range.start, range.end);
+    downloadJson(filteredActivity, networkRecords, {
+      period,
+      rangeStart: range.start,
+      rangeEnd: range.end,
+      insights: report
+    });
+  }
+
+  function exportInsightsCsvReport(report) {
+    downloadInsightsCsv(report);
+  }
+
+  async function exportInsightsPdfReport(report) {
+    await downloadInsightsPdf(report);
   }
 
   function handlePageChange(nextPage) {
@@ -115,8 +122,14 @@ export default function App() {
     </Suspense>,
     insights: <Suspense fallback={<div className="py-5 text-center text-sm text-slate-400 group-data-[theme=light]:text-gray-600" role="status" aria-live="polite" aria-atomic="true">Loading insights…</div>}>
       <Insights {...{
-        exportCsv, exportJson, filteredActivity,
-        previousActivity, period, rangeStart: range.start, rangeEnd: range.end
+        exportCsv: exportInsightsCsvReport,
+        exportJson: exportInsightsJson,
+        exportPdf: exportInsightsPdfReport,
+        filteredActivity,
+        previousActivity,
+        period,
+        rangeStart: range.start,
+        rangeEnd: range.end
       }} />
     </Suspense>,
     settings: <Settings {...{ settings, toggleTracking, updateRetentionDays, clearData }} />

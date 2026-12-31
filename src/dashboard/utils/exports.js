@@ -132,10 +132,10 @@ export function buildNetworkCsv(records) {
 }
 
 export function buildJsonReport(activityRecords, networkRecords, options = {}) {
-  const { period = "", rangeStart, rangeEnd } = options || {};
+  const { period = "", rangeStart, rangeEnd, insights } = options || {};
   const hasRange = toValidDate(rangeStart) && toValidDate(rangeEnd);
   const report = {
-    title: "BrowseLedger local data report",
+    title: insights ? "BrowseLedger insights report" : "BrowseLedger local data report",
     generatedAt: formatTimestamp(Date.now()),
     period: period || "",
     dateRange: hasRange
@@ -143,6 +143,7 @@ export function buildJsonReport(activityRecords, networkRecords, options = {}) {
       : null,
     privacyNote: "Query strings and fragments are removed from exported URLs.",
     measurementScope: "active-tab time estimates, observed network response sizes, and request page attribution",
+    ...(insights ? { insights: redactUrlsDeep(insights) } : {}),
     activity: redactUrlsDeep(activityRecords || []),
     network: redactUrlsDeep(networkRecords || [])
   };
@@ -188,9 +189,9 @@ export function downloadNetworkCsv(records, periodOrOptions = {}, maybeOptions =
 
 export function downloadJson(activityRecords, networkRecords, periodOrOptions = {}, maybeOptions = {}) {
   const options = normalizeOptions(periodOrOptions, maybeOptions);
-  const { period = "range", rangeStart, rangeEnd } = options;
+  const { period = "range", rangeStart, rangeEnd, insights } = options;
   const filename = buildExportFilename({
-    kind: "report",
+    kind: insights ? "insights" : "report",
     period,
     rangeStart,
     rangeEnd,
@@ -198,7 +199,7 @@ export function downloadJson(activityRecords, networkRecords, periodOrOptions = 
   });
   downloadFile(
     filename,
-    buildJsonReport(activityRecords, networkRecords, { period, rangeStart, rangeEnd }),
+    buildJsonReport(activityRecords, networkRecords, { period, rangeStart, rangeEnd, insights }),
     "application/json;charset=utf-8"
   );
 }
