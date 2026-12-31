@@ -102,28 +102,28 @@ export default function Insights({
       value: summary.trackedTimeDisplay,
       note: "Estimated active-tab time",
       icon: Clock3,
-      iconClass: "bg-indigo-500/10 text-indigo-300 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-700"
+      iconClass: " text-blue-300 group-data-[theme=light]:text-blue-700"
     },
     {
       label: "Active days",
       value: `${summary.activeDays} / ${summary.periodDays}`,
       note: "Days with recorded activity",
       icon: CalendarDays,
-      iconClass: "bg-emerald-500/10 text-emerald-300 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-700"
-    },
+        iconClass: " text-blue-300  group-data-[theme=light]:text-blue-700"
+      },
     {
       label: "Sessions",
       value: summary.sessions.toLocaleString(),
       note: `${summary.trackedIntervals.toLocaleString()} tracked intervals`,
       icon: Activity,
-      iconClass: "bg-sky-500/10 text-sky-300 group-data-[theme=light]:bg-sky-50 group-data-[theme=light]:text-sky-700"
+      iconClass: " text-blue-300 group-data-[theme=light]:text-blue-700"
     },
     {
       label: "Sites",
       value: summary.siteCount.toLocaleString(),
       note: "Sites with recorded activity",
       icon: Globe2,
-      iconClass: "bg-amber-500/10 text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700"
+      iconClass: "text-blue-300  group-data-[theme=light]:text-blue-700"
     }
   ];
 
@@ -166,18 +166,9 @@ export default function Insights({
   ];
 
   return <>
-    <section className={`mb-5 overflow-hidden ${CARD_CLASS}`} aria-labelledby="insights-overview-heading">
-      <div className="border-b border-slate-700/80 bg-gradient-to-br from-slate-800/80 via-slate-900 to-slate-900 px-5 py-5 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:from-indigo-50/80 group-data-[theme=light]:via-white group-data-[theme=light]:to-white">
+    <section className={`mb-5 overflow-hidden`} aria-labelledby="insights-overview-heading">
+      <div className=" px-4 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:from-indigo-50/80 group-data-[theme=light]:via-white group-data-[theme=light]:to-white">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0 max-w-2xl flex-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/20 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-300 group-data-[theme=light]:border-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-700">
-              <Sparkles size={12} aria-hidden="true" /> Insights report
-            </span>
-            <h2 id="insights-overview-heading" className="mt-2.5 mb-0 text-xl font-[720] tracking-[-0.3px]">Your browsing at a glance</h2>
-            <p className={`mt-1.5 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>
-              {report.periodLabel}{report.dateRange ? ` · ${report.dateRange.start} to ${report.dateRange.end}` : ""}. Review period changes, behavior patterns and the sites that shaped this range.
-            </p>
-          </div>
 
           <div className="flex shrink-0 flex-wrap gap-2">
             <button
@@ -195,13 +186,13 @@ export default function Insights({
       <div className="grid grid-cols-4 gap-3 p-4 max-[1050px]:grid-cols-2 max-[560px]:grid-cols-1" aria-label="Period summary">
         {summaryCards.map((card) => {
           const Icon = card.icon;
-          return <div key={card.label} className={`p-3.5 ${SUBTLE_CARD_CLASS}`}>
+          return <div key={card.label} className={`p-3.5 ${CARD_CLASS}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>{card.label}</span>
                 <strong className="mt-2 block truncate text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">{card.value}</strong>
               </div>
-              <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${card.iconClass}`}><Icon size={16} aria-hidden="true" /></span>
+              <span className={`grid size-8 shrink-0 place-items-center ${card.iconClass}`}><Icon size={16} aria-hidden="true" /></span>
             </div>
             <p className={`mt-2 mb-0 text-[11px] leading-snug ${MUTED_CLASS}`}>{card.note}</p>
           </div>;
@@ -398,7 +389,7 @@ export default function Insights({
       </div>}
     </section>
 
-    <section className={`p-5 ${CARD_CLASS}`} aria-labelledby="insights-notes-heading">
+    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="insights-notes-heading">
       <div className="flex items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-800 text-slate-300 group-data-[theme=light]:bg-gray-100 group-data-[theme=light]:text-gray-600"><ShieldCheck size={18} aria-hidden="true" /></span>
         <div className="min-w-0">
