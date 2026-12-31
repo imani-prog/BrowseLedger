@@ -202,14 +202,15 @@ export default function Insights({
 
     <section className="mb-5 p-5" aria-labelledby="period-changes-heading">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center text-indigo-300 group-data-[theme=light]:text-indigo-700"><BarChart3 size={18} aria-hidden="true" /></span>
+        <span className="grid size-9 shrink-0 place-items-center text-blue-300 group-data-[theme=light]:text-blue-700"><BarChart3 size={18} aria-hidden="true" /></span>
         <div className="min-w-0">
           <h2 id="period-changes-heading" className="m-0 text-base font-bold">Period changes</h2>
+          <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}></p>
 
         </div>
       </div>
 
-      {!report.comparisonState.available && <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-3.5 py-3 text-xs leading-relaxed text-indigo-200 group-data-[theme=light]:border-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-800">
+      {!report.comparisonState.available && !report.showComparisonCards && <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-3.5 py-3 text-xs leading-relaxed text-indigo-200 group-data-[theme=light]:border-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-800">
         <Info size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>{report.comparisonState.message}</span>
       </div>}
@@ -219,10 +220,10 @@ export default function Insights({
           const Icon = comparisonIcon(item.key);
           const badge = comparisonBadge(item);
           const BadgeIcon = badge?.icon;
-          return <article key={item.key} className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+          return <article key={item.key} className={`p-4 ${CARD_CLASS}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${MUTED_CLASS}`}><Icon size={14} aria-hidden="true" /></span>
+                <span className="grid size-7 shrink-0 place-items-center text-blue-300 group-data-[theme=light]:text-blue-700"><Icon size={14} aria-hidden="true" /></span>
                 <h3 className={`m-0 text-xs font-semibold ${MUTED_CLASS}`}>{item.label}</h3>
               </div>
               {badge && <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeClass(badge.tone)}`}>
@@ -242,7 +243,7 @@ export default function Insights({
 
     <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="behavior-patterns-heading">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-500/10 text-emerald-300 group-data-[theme=light]:bg-emerald-50 group-data-[theme=light]:text-emerald-700"><Activity size={18} aria-hidden="true" /></span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Activity size={18} aria-hidden="true" /></span>
         <div className="min-w-0">
           <h2 id="behavior-patterns-heading" className="m-0 text-base font-bold">Behavior patterns</h2>
           <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>A plain-language view of when and how you browsed in this period</p>
@@ -254,7 +255,7 @@ export default function Insights({
           const Icon = BEHAVIOR_ICONS[card.key];
           return <article key={card.key} className={`p-4 ${SUBTLE_CARD_CLASS}`}>
             <div className="flex items-center gap-2">
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-800 text-slate-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-600 group-data-[theme=light]:shadow-sm"><Icon size={14} aria-hidden="true" /></span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Icon size={14} aria-hidden="true" /></span>
               <h3 className={`m-0 text-xs font-semibold ${MUTED_CLASS}`}>{card.label}</h3>
             </div>
             <strong className="mt-3 block truncate text-lg font-[720] tracking-[-0.2px]" title={card.value}>{card.value}</strong>
@@ -267,7 +268,7 @@ export default function Insights({
     <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="site-distribution-heading">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700"><Globe2 size={18} aria-hidden="true" /></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-300 group-data-[theme=light]:bg-blue-50 group-data-[theme=light]:text-blue-700"><Globe2 size={18} aria-hidden="true" /></span>
           <div className="min-w-0">
             <h2 id="site-distribution-heading" className="m-0 text-base font-bold">Site distribution</h2>
             <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>How your tracked time was spread across sites in the selected period</p>

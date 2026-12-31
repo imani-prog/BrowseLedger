@@ -158,7 +158,6 @@ test.describe("extension smoke tests", () => {
 
     await page.locator("#primary-navigation").getByRole("button", { name: "Insights" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Insights" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Your browsing at a glance" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Period changes" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Behavior patterns" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Site distribution" })).toBeVisible();

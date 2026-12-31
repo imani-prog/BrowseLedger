@@ -86,7 +86,7 @@ test("buildInsightsReport keeps current insights when the previous period is emp
 
   assert.equal(report.comparisonState.available, false);
   assert.equal(report.showComparisonCards, true);
-  assert.match(report.comparisonState.message, /Current-period insights remain available/);
+  assert.match(report.comparisonState.message, /Current-period totals are shown/);
   assert.match(report.comparisons[0].description, /The selected period recorded 2m/);
   assert.match(report.comparisons[5].description, /1 site had tracked time in the selected period/);
 });

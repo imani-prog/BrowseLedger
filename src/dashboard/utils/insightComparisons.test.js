@@ -7,7 +7,8 @@ test("comparison state explains an empty previous period without hiding current 
 
   assert.equal(state.available, false);
   assert.match(state.message, /preceding equal-length period/);
-  assert.match(state.message, /Current-period insights remain available/);
+  assert.match(state.message, /Current-period totals are shown/);
+  assert.match(state.message, /previous-period baseline/);
 });
 
 test("percentage comparisons with a zero baseline avoid division by zero", () => {

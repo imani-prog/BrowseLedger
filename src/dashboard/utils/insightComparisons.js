@@ -18,6 +18,6 @@ export function getComparisonState(currentActivity, previousActivity) {
   }
   return {
     available: false,
-    message: "No activity was recorded in the preceding equal-length period. Current-period insights remain available, but period-over-period comparisons cannot be calculated."
+    message: "The preceding equal-length period had no recorded activity. Current-period totals are shown, but change percentages require a previous-period baseline."
   };
 }

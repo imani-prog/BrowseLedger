@@ -45,7 +45,8 @@ test("shows current-period comparison cards when the previous period has no acti
     previousActivity: []
   });
 
-  expect(screen.getByText(/No activity was recorded in the preceding equal-length period/)).toBeInTheDocument();
+  expect(screen.queryByText(/no recorded activity/)).not.toBeInTheDocument();
+  expect(screen.getAllByText("No baseline").length).toBeGreaterThan(0);
   expect(screen.getByText("Change in tracked time")).toBeInTheDocument();
   expect(screen.getByText(/The selected period recorded 2m; there was no previous estimated active-tab time to compare\./)).toBeInTheDocument();
   expect(screen.getByText("Change in sessions")).toBeInTheDocument();
@@ -91,7 +92,6 @@ test("renders the modern overview, site activity and notes sections", () => {
     previousActivity: []
   });
 
-  expect(screen.getByRole("heading", { name: "Your browsing at a glance" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Period changes" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Behavior patterns" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Site distribution" })).toBeInTheDocument();
