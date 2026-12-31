@@ -158,14 +158,7 @@ function drawDocumentTitle(doc, report) {
   return y + 8;
 }
 
-function drawKeyMetricsTable(doc, report, y) {
-  const { summary } = report;
-  const rows = [
-    ["Tracked time", summary.trackedTimeDisplay, "Active days", `${summary.activeDays} of ${summary.periodDays} days`],
-    ["Sessions", summary.sessions.toLocaleString(), "Tracked intervals", summary.trackedIntervals.toLocaleString()],
-    ["Sites", summary.siteCount.toLocaleString(), "Average active day", summary.averageActiveDayDisplay],
-    ["Average session", summary.averageSessionDisplay, "Average interval", summary.averageIntervalDisplay]
-  ];
+function drawMetricPairs(doc, report, rows, y) {
   const positions = [
     { label: PAGE.marginX, value: PAGE.marginX + 33 },
     { label: PAGE.marginX + 89, value: PAGE.marginX + 126 }
@@ -194,6 +187,17 @@ function drawKeyMetricsTable(doc, report, y) {
   return y;
 }
 
+function drawKeyMetricsTable(doc, report, y) {
+  const { summary } = report;
+  const rows = [
+    ["Tracked time", summary.trackedTimeDisplay, "Active days", `${summary.activeDays} of ${summary.periodDays} days`],
+    ["Sessions", summary.sessions.toLocaleString(), "Tracked intervals", summary.trackedIntervals.toLocaleString()],
+    ["Sites", summary.siteCount.toLocaleString(), "Average active day", summary.averageActiveDayDisplay],
+    ["Average session", summary.averageSessionDisplay, "Average interval", summary.averageIntervalDisplay]
+  ];
+  return drawMetricPairs(doc, report, rows, y);
+}
+
 function fitSingleLine(doc, text, maxWidth, { font = "times", style = "normal", size = 8.6, minSize = 6.6 } = {}) {
   const content = ascii(text);
   let currentSize = size;
@@ -214,7 +218,7 @@ function fitSingleLine(doc, text, maxWidth, { font = "times", style = "normal", 
 function drawTableHeader(doc, columns, y) {
   drawRule(doc, y, COLORS.navy, 0.55);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.7);
+  doc.setFontSize(6.3);
   setText(doc, COLORS.gray);
   columns.forEach((column) => {
     const x = column.align === "right" ? column.x + column.width : column.x;
@@ -377,45 +381,61 @@ function drawBehaviorPatterns(doc, report, y) {
   return y;
 }
 
-function siteChangeLabel(site) {
-  if (site.isNew) return "New";
-  if (site.changePercent === null) return "-";
-  const sign = site.changePercent > 0 ? "+" : "";
-  return `${sign}${site.changePercent.toFixed(0)}%`;
-}
-
-function drawSiteActivity(doc, report, y) {
+function drawSiteDistribution(doc, report, y) {
   const sites = report.sites || [];
-  if (!sites.length) {
+  const analysis = report.siteAnalysis;
+  if (!sites.length || !analysis?.topSite) {
     return drawParagraph(doc, "No site activity was recorded during the selected period.", y, report, {
       size: 9.1,
       color: COLORS.gray
     });
   }
+
+  y = drawParagraph(doc, analysis.summary, y, report, { size: 9.3, after: 2.5 });
+  const topShareLabel = analysis.topThreeCount === 1 ? "Top site share" : `Top ${analysis.topThreeCount} sites share`;
+  const metricRows = [
+    ["Leading site", analysis.topSite.domain, topShareLabel, `${analysis.topThreeSharePercent.toFixed(1)}%`],
+    ["Concentration", analysis.concentrationLabel, "Remaining sites", analysis.remainingSiteCount.toLocaleString()],
+    ["Remaining share", `${analysis.remainingSharePercent.toFixed(1)}%`, "New sites", analysis.newSiteCount.toLocaleString()],
+    ["Returning sites", analysis.returningSiteCount.toLocaleString(), "Previous-period sites", analysis.previousSiteCount.toLocaleString()]
+  ];
+  y = drawMetricPairs(doc, report, metricRows, y);
+
+  y += 5;
+  y = ensureSpace(doc, y, 24, report);
+  doc.setFont("times", "bold");
+  doc.setFontSize(10.4);
+  setText(doc, COLORS.navy);
+  doc.text("Site ranking", PAGE.marginX, y);
+  y += 5;
   y = drawParagraph(
     doc,
     "Sites are ranked by estimated active-tab time during the selected period. The share column shows each site's proportion of total tracked time.",
     y,
     report,
-    { size: 9.1, color: COLORS.gray, after: 2.5 }
+    { size: 8.8, color: COLORS.gray, after: 2 }
   );
   const columns = [
-    { label: "#", x: PAGE.marginX, width: 9, size: 7.8, color: COLORS.gray },
-    { label: "Site", x: PAGE.marginX + 9, width: 54, size: 8.1, bold: true },
-    { label: "Time", x: PAGE.marginX + 63, width: 23, size: 8.1, align: "right" },
-    { label: "Share", x: PAGE.marginX + 86, width: 18, size: 8, align: "right", color: COLORS.gray },
-    { label: "Sessions", x: PAGE.marginX + 104, width: 19, size: 8, align: "right", color: COLORS.gray },
-    { label: "Active days", x: PAGE.marginX + 123, width: 21, size: 7.8, align: "right", color: COLORS.gray },
-    { label: "vs previous", x: PAGE.marginX + 144, width: 26, size: 7.8, align: "right", color: COLORS.gray }
+    { label: "#", x: PAGE.marginX, width: 6, size: 7.4, color: COLORS.gray },
+    { label: "Site", x: PAGE.marginX + 6, width: 38, size: 7.8, bold: true },
+    { label: "Time", x: PAGE.marginX + 44, width: 18, size: 7.8, align: "right" },
+    { label: "Share", x: PAGE.marginX + 62, width: 14, size: 7.5, align: "right", color: COLORS.gray },
+    { label: "Sessions", x: PAGE.marginX + 76, width: 17, size: 7.5, align: "right", color: COLORS.gray },
+    { label: "Intervals", x: PAGE.marginX + 93, width: 17, size: 7.5, align: "right", color: COLORS.gray },
+    { label: "Avg. session", x: PAGE.marginX + 110, width: 20, size: 7.5, align: "right", color: COLORS.gray },
+    { label: "Active days", x: PAGE.marginX + 130, width: 18, size: 7.3, align: "right", color: COLORS.gray },
+    { label: "Avg. active day", x: PAGE.marginX + 148, width: 22, size: 7.3, align: "right", color: COLORS.gray }
   ];
   const rows = sites.map((site, index) => [
-    { text: String(index + 1), size: 7.8, color: COLORS.gray },
-    { text: site.domain, bold: true, size: 8.1 },
-    { text: formatSegmentDuration(site.seconds), size: 8.1 },
-    { text: `${site.sharePercent.toFixed(1)}%`, size: 8, color: COLORS.gray },
-    { text: site.sessions.toLocaleString(), size: 8, color: COLORS.gray },
-    { text: site.activeDays.toLocaleString(), size: 8, color: COLORS.gray },
-    { text: siteChangeLabel(site), size: 8, bold: site.isNew, color: site.isNew ? COLORS.navy : COLORS.gray }
+    { text: String(index + 1), size: 7.4, color: COLORS.gray },
+    { text: site.domain, bold: true, size: 7.8 },
+    { text: formatSegmentDuration(site.seconds), size: 7.8 },
+    { text: `${site.sharePercent.toFixed(1)}%`, size: 7.5, color: COLORS.gray },
+    { text: site.sessions.toLocaleString(), size: 7.5, color: COLORS.gray },
+    { text: site.intervals.toLocaleString(), size: 7.5, color: COLORS.gray },
+    { text: site.averageSessionDisplay, size: 7.5, color: COLORS.gray },
+    { text: site.activeDays.toLocaleString(), size: 7.3, color: COLORS.gray },
+    { text: site.averageActiveDayDisplay, size: 7.3, color: COLORS.gray }
   ]);
 
   y = ensureSpace(doc, y, 16, report);
@@ -434,11 +454,11 @@ function drawSiteActivity(doc, report, y) {
     row.forEach((cell, columnIndex) => {
       const column = columns[columnIndex];
       const value = cell.text;
-      const size = cell.size || 8;
+      const size = cell.size || 7.8;
       const font = "times";
       const style = cell.bold ? "bold" : "normal";
       const content = columnIndex === 1
-        ? fitSingleLine(doc, value, column.width - 1, { font, style, size, minSize: 6.4 })
+        ? fitSingleLine(doc, value, column.width - 1, { font, style, size, minSize: 6.0 })
         : ascii(value);
       doc.setFont(font, style);
       doc.setFontSize(size);
@@ -524,8 +544,8 @@ export async function createInsightsPdf(report, { compress = true } = {}) {
 
   y += 6;
   y = ensureSpace(doc, y, 30, report);
-  y = drawSectionHeading(doc, 4, "Site Activity", y, report);
-  y = drawSiteActivity(doc, report, y);
+  y = drawSectionHeading(doc, 4, "Site Distribution", y, report);
+  y = drawSiteDistribution(doc, report, y);
 
   y += 10;
   y = ensureSpace(doc, y, 30, report);

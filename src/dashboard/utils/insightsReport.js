@@ -281,6 +281,8 @@ export function buildInsightsReport({
 
   const sites = current.sites.map((site) => {
     const previousSeconds = previous.sitesByDomain.get(site.domain)?.seconds || 0;
+    const averageSessionSeconds = site.sessions ? site.seconds / site.sessions : 0;
+    const averageActiveDaySeconds = site.activeDays ? site.seconds / site.activeDays : 0;
     return {
       domain: site.domain,
       seconds: site.seconds,
@@ -288,11 +290,79 @@ export function buildInsightsReport({
       sessions: site.sessions,
       intervals: site.segments,
       sharePercent: current.totalSeconds > 0 ? (site.seconds / current.totalSeconds) * 100 : 0,
+      averageSessionSeconds: Math.round(averageSessionSeconds * 10) / 10,
+      averageSessionDisplay: formatSegmentDuration(averageSessionSeconds),
+      averageActiveDaySeconds: Math.round(averageActiveDaySeconds * 10) / 10,
+      averageActiveDayDisplay: formatSegmentDuration(averageActiveDaySeconds),
       previousSeconds,
       changePercent: previousSeconds > 0 ? ((site.seconds - previousSeconds) / previousSeconds) * 100 : null,
       isNew: previousSeconds === 0 && site.seconds > 0
     };
   });
+
+  const topSite = sites[0] || null;
+  const topThreeSites = sites.slice(0, 3);
+  const topThreeSharePercent = topThreeSites.reduce((total, site) => total + site.sharePercent, 0);
+  const remainingSites = sites.slice(3);
+  const remainingSharePercent = remainingSites.reduce((total, site) => total + site.sharePercent, 0);
+  const newSiteCount = sites.filter((site) => site.isNew).length;
+  const returningSiteCount = sites.filter((site) => site.previousSeconds > 0).length;
+  const distributionSites = sites.slice(0, 5);
+  const distributionRemaining = sites.slice(5);
+  const distribution = distributionSites.map((site) => ({
+    domain: site.domain,
+    label: site.domain,
+    seconds: site.seconds,
+    sharePercent: site.sharePercent,
+    isOther: false
+  }));
+  if (distributionRemaining.length) {
+    const remainingSeconds = distributionRemaining.reduce((total, site) => total + site.seconds, 0);
+    distribution.push({
+      domain: null,
+      label: `Other ${pluralize(distributionRemaining.length, "site")}`,
+      seconds: remainingSeconds,
+      sharePercent: current.totalSeconds > 0 ? (remainingSeconds / current.totalSeconds) * 100 : 0,
+      isOther: true
+    });
+  }
+
+  let concentrationLabel = "No activity";
+  if (sites.length === 1) concentrationLabel = "Single site";
+  else if (sites.length > 1 && topThreeSharePercent >= 70) concentrationLabel = "Concentrated";
+  else if (sites.length > 1 && topThreeSharePercent >= 45) concentrationLabel = "Mixed";
+  else if (sites.length > 1) concentrationLabel = "Spread out";
+
+  let siteSummary = "No site activity was recorded in this range.";
+  if (topSite) {
+    const leadingSentence = `${topSite.domain} led with ${formatSegmentDuration(topSite.seconds)} (${topSite.sharePercent.toFixed(1)}% of tracked time).`;
+    if (sites.length === 1) {
+      siteSummary = `${leadingSentence} It was the only site with recorded activity in this period.`;
+    } else {
+      const topCount = topThreeSites.length;
+      const topPhrase = topCount === 2 ? "Both sites" : `The top ${topCount} sites`;
+      siteSummary = `${leadingSentence} ${topPhrase} together accounted for ${topThreeSharePercent.toFixed(1)}% of tracked time`;
+      siteSummary += remainingSites.length
+        ? `, while the remaining ${pluralize(remainingSites.length, "site")} shared ${remainingSharePercent.toFixed(1)}%.`
+        : ".";
+    }
+  }
+
+  const siteAnalysis = {
+    topSite: topSite
+      ? { domain: topSite.domain, seconds: topSite.seconds, sharePercent: topSite.sharePercent }
+      : null,
+    topThreeCount: topThreeSites.length,
+    topThreeSharePercent,
+    remainingSiteCount: remainingSites.length,
+    remainingSharePercent,
+    newSiteCount,
+    returningSiteCount,
+    previousSiteCount: previous.sites.length,
+    concentrationLabel,
+    summary: siteSummary,
+    distribution
+  };
 
   const validRange = toValidTimestamp(rangeStart) && toValidTimestamp(rangeEnd);
   const startDate = validRange ? formatDateLabel(rangeStart) : "";
@@ -349,6 +419,7 @@ export function buildInsightsReport({
         ? `${formatSegmentDuration(current.longestSegment.durationSeconds)} on ${current.longestSegment.domain || "an unknown site"}; an activity estimate, not verified attention.`
         : "No tracked intervals in this range."
     },
+    siteAnalysis,
     sites,
     notes: INSIGHTS_MEASUREMENT_NOTES
   };
@@ -393,21 +464,36 @@ export function buildInsightsCsv(report) {
     ["Weekly rhythm", report.behavior.weeklyRhythmText],
     ["Longest tracked interval", report.behavior.longestIntervalText],
     [],
+    ["Site analysis"],
+    ["Metric", "Value"],
+    ["Leading site", report.siteAnalysis.topSite?.domain || "None"],
+    ["Leading site share (%)", report.siteAnalysis.topSite ? Number(report.siteAnalysis.topSite.sharePercent.toFixed(1)) : 0],
+    ["Top 3 sites share (%)", Number(report.siteAnalysis.topThreeSharePercent.toFixed(1))],
+    ["Remaining sites", report.siteAnalysis.remainingSiteCount],
+    ["Remaining sites share (%)", Number(report.siteAnalysis.remainingSharePercent.toFixed(1))],
+    ["New sites", report.siteAnalysis.newSiteCount],
+    ["Returning sites", report.siteAnalysis.returningSiteCount],
+    ["Concentration", report.siteAnalysis.concentrationLabel],
+    ["Summary", report.siteAnalysis.summary],
+    [],
     ["Sites"],
     [
-      "Site", "Time spent (seconds)", "Time spent", "Share (%)", "Active days",
-      "Sessions", "Tracked intervals", "Previous time (seconds)", "Change (%)"
+      "Site", "Time spent (seconds)", "Time spent", "Share (%)", "Sessions",
+      "Tracked intervals", "Avg. session (seconds)", "Avg. session",
+      "Active days", "Avg. active day (seconds)", "Avg. active day"
     ],
     ...report.sites.map((site) => [
       site.domain,
       site.seconds,
       formatSegmentDuration(site.seconds),
       Number(site.sharePercent.toFixed(1)),
-      site.activeDays,
       site.sessions,
       site.intervals,
-      site.previousSeconds,
-      site.changePercent === null ? "" : Number(site.changePercent.toFixed(1))
+      site.averageSessionSeconds,
+      site.averageSessionDisplay,
+      site.activeDays,
+      site.averageActiveDaySeconds,
+      site.averageActiveDayDisplay
     ]),
     [],
     ["Measurement notes"],

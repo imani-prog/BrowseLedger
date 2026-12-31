@@ -161,7 +161,16 @@ test.describe("extension smoke tests", () => {
     await expect(page.getByRole("heading", { name: "Your browsing at a glance" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Period changes" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Behavior patterns" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Site activity" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Site distribution" })).toBeVisible();
+    await expect(page.getByText("Leading site")).toBeVisible();
+    await expect(page.getByText("Analysis")).toBeVisible();
+    await expect(page.getByRole("table").getByRole("columnheader", { name: "SHARE" })).toBeVisible();
+    await expect(page.getByRole("table").getByRole("columnheader", { name: "TRACKED INTERVALS" })).toBeVisible();
+    await expect(page.getByRole("table").getByRole("columnheader", { name: "AVG. SESSION" })).toBeVisible();
+    await expect(page.getByRole("table").getByRole("columnheader", { name: "VS PREVIOUS" })).toHaveCount(0);
+    await expect(page.getByText("Showing 1–1 of 1 sites")).toBeVisible();
+    await expect(page.getByText("Page 1 of 1")).toBeVisible();
+    await expect(page.getByRole("img", { name: /Bar chart/ })).toHaveCount(0);
     await expect(page.getByText("example.com").first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Export report" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(0);
@@ -171,6 +180,7 @@ test.describe("extension smoke tests", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Browsing Activity Report" })).toBeVisible();
     await expect(dialog.getByText("1. Executive Summary")).toBeVisible();
+    await expect(dialog.getByText("4. Site Distribution")).toBeVisible();
     await expect(dialog.getByText("5. Notes and Methodology")).toBeVisible();
 
     const [pdfDownload] = await Promise.all([
@@ -190,6 +200,7 @@ test.describe("extension smoke tests", () => {
     await expect(csvPreview).toBeVisible();
     await expect(csvPreview).toContainText("BrowseLedger insights report");
     await expect(csvPreview).toContainText("Period changes");
+    await expect(csvPreview).toContainText("Site analysis");
     const [csvDownload] = await Promise.all([
       page.waitForEvent("download"),
       dialog.getByRole("button", { name: "Download CSV" }).click()
@@ -206,6 +217,7 @@ test.describe("extension smoke tests", () => {
     const jsonPreview = dialog.getByLabel("JSON preview");
     await expect(jsonPreview).toBeVisible();
     await expect(jsonPreview).toContainText('"summary"');
+    await expect(jsonPreview).toContainText('"siteAnalysis"');
     await expect(jsonPreview).toContainText('"sites"');
     const [jsonDownload] = await Promise.all([
       page.waitForEvent("download"),

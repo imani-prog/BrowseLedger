@@ -94,11 +94,13 @@ test("renders the modern overview, site activity and notes sections", () => {
   expect(screen.getByRole("heading", { name: "Your browsing at a glance" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Period changes" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Behavior patterns" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Site activity" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Site distribution" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "About these numbers" })).toBeInTheDocument();
-  expect(screen.getByText("Tracked time")).toBeInTheDocument();
+  expect(screen.getAllByText("Tracked time").length).toBeGreaterThan(0);
   expect(screen.getAllByText("example.com").length).toBeGreaterThan(0);
-  expect(screen.getByText("New this period")).toBeInTheDocument();
+  expect(screen.getByText("Leading site")).toBeInTheDocument();
+  expect(screen.getByText("New vs returning")).toBeInTheDocument();
+  expect(screen.getByText("Analysis")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export report" })).toBeEnabled();
 });
 
@@ -115,7 +117,9 @@ test("one export button opens a formal document preview with PDF, CSV and JSON o
   expect(within(dialog).getByText("1. Executive Summary")).toBeInTheDocument();
   expect(within(dialog).getByText("2. Period Comparisons")).toBeInTheDocument();
   expect(within(dialog).getByText("3. Behavior Patterns")).toBeInTheDocument();
-  expect(within(dialog).getByText("4. Site Activity")).toBeInTheDocument();
+  expect(within(dialog).getByText("4. Site Distribution")).toBeInTheDocument();
+  expect(within(dialog).getByText("Site ranking")).toBeInTheDocument();
+  expect(within(dialog).getByText("Leading site")).toBeInTheDocument();
   expect(within(dialog).getByText("5. Notes and Methodology")).toBeInTheDocument();
   expect(within(dialog).getByRole("button", { name: "Download PDF" })).toBeEnabled();
 
@@ -125,6 +129,7 @@ test("one export button opens a formal document preview with PDF, CSV and JSON o
   expect(csvPreview).toHaveTextContent("BrowseLedger insights report");
   expect(csvPreview).toHaveTextContent("Period changes");
   expect(csvPreview).toHaveTextContent("Behavior patterns");
+  expect(csvPreview).toHaveTextContent("Site analysis");
   expect(csvPreview).not.toHaveTextContent("token=secret");
   expect(within(dialog).getByRole("button", { name: "Download CSV" })).toBeEnabled();
 
@@ -221,4 +226,46 @@ test("download failure keeps the preview open and shows an alert", async () => {
   expect(await within(dialog).findByRole("alert")).toHaveTextContent("Could not export PDF report: PDF engine unavailable");
   expect(within(dialog).getByRole("button", { name: "Download PDF" })).toBeEnabled();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+
+test("site distribution analyses concentration and lists all sites in a paginated table", () => {
+  const manySites = Array.from({ length: 12 }, (_, index) => activity({
+    id: index + 1,
+    tabId: index + 1,
+    domain: `site-${index + 1}.example`,
+    url: `https://site-${index + 1}.example/`,
+    durationSeconds: (12 - index) * 60
+  }));
+  renderInsights({ filteredActivity: manySites, previousActivity: [] });
+
+  expect(screen.getByText("Leading site")).toBeInTheDocument();
+  expect(screen.getByText("Top 3 sites")).toBeInTheDocument();
+  expect(screen.getByText("Remaining sites")).toBeInTheDocument();
+  expect(screen.getByText("New vs returning")).toBeInTheDocument();
+  expect(screen.getByText(/site-1\.example led with 12m \(15\.4% of tracked time\)\. The top 3 sites together accounted for 42\.3% of tracked time, while the remaining 9 sites shared 57\.7%\.,?/)).toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: /Bar chart/ })).not.toBeInTheDocument();
+
+  const table = screen.getByRole("table");
+  expect(within(table).getByRole("columnheader", { name: /share/i })).toBeInTheDocument();
+  expect(within(table).getByRole("columnheader", { name: /tracked intervals/i })).toBeInTheDocument();
+  expect(within(table).getByRole("columnheader", { name: /avg\. session/i })).toBeInTheDocument();
+  expect(within(table).getByRole("columnheader", { name: /avg\. active day/i })).toBeInTheDocument();
+  expect(within(table).queryByRole("columnheader", { name: /vs previous/i })).not.toBeInTheDocument();
+  expect(within(table).getAllByRole("row")).toHaveLength(11);
+  expect(within(table).getByText("site-10.example")).toBeInTheDocument();
+  expect(within(table).queryByText("site-11.example")).not.toBeInTheDocument();
+  expect(screen.getByText("Showing 1–10 of 12 sites")).toBeInTheDocument();
+  expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: "Next site distribution page" }));
+  expect(within(table).getByText("site-12.example")).toBeInTheDocument();
+  expect(within(table).queryByText("site-1.example")).not.toBeInTheDocument();
+  expect(screen.getByText("Showing 11–12 of 12 sites")).toBeInTheDocument();
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Rows per page for site distribution"), { target: { value: "25" } });
+  expect(within(table).getAllByRole("row")).toHaveLength(13);
+  expect(within(table).getByText("site-12.example")).toBeInTheDocument();
+  expect(screen.getByText("Showing 1–12 of 12 sites")).toBeInTheDocument();
+  expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
 });

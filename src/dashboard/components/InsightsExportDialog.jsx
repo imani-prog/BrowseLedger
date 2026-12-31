@@ -44,12 +44,6 @@ function comparisonChange(item) {
   return `${item.changePercent > 0 ? "+" : ""}${item.changePercent.toFixed(1)}%`;
 }
 
-function siteChange(site) {
-  if (site.isNew) return "New";
-  if (site.changePercent === null) return "-";
-  return `${site.changePercent > 0 ? "+" : ""}${site.changePercent.toFixed(0)}%`;
-}
-
 function ReportDocumentPreview({ report }) {
   const { summary, behavior } = report;
   const range = report.dateRange ? `${report.dateRange.start} to ${report.dateRange.end}` : report.periodLabel;
@@ -63,6 +57,14 @@ function ReportDocumentPreview({ report }) {
     ["Sites", summary.siteCount.toLocaleString(), "Average active day", summary.averageActiveDayDisplay],
     ["Average session", summary.averageSessionDisplay, "Average interval", summary.averageIntervalDisplay]
   ];
+
+  const siteAnalysis = report.siteAnalysis;
+  const siteMetricRows = siteAnalysis?.topSite ? [
+    ["Leading site", siteAnalysis.topSite.domain, siteAnalysis.topThreeCount === 1 ? "Top site share" : `Top ${siteAnalysis.topThreeCount} sites share`, `${siteAnalysis.topThreeSharePercent.toFixed(1)}%`],
+    ["Concentration", siteAnalysis.concentrationLabel, "Remaining sites", siteAnalysis.remainingSiteCount.toLocaleString()],
+    ["Remaining share", `${siteAnalysis.remainingSharePercent.toFixed(1)}%`, "New sites", siteAnalysis.newSiteCount.toLocaleString()],
+    ["Returning sites", siteAnalysis.returningSiteCount.toLocaleString(), "Previous-period sites", siteAnalysis.previousSiteCount.toLocaleString()]
+  ] : [];
 
   const behaviorRows = [
     ["Site used on the most days", behavior.mostFrequentSite?.domain || "No activity", behavior.siteUsedMostDaysText],
@@ -157,12 +159,22 @@ function ReportDocumentPreview({ report }) {
     </section>
 
     <section className="mt-8">
-      <h3 className="border-b border-[#94a0ae] pb-1.5 font-serif text-[19px] font-bold text-[#1f3864]">4. Site Activity</h3>
-      {report.sites.length ? <>
-        <p className="mt-3 mb-0 font-serif text-[12px] leading-relaxed text-[#5c6570]">
+      <h3 className="border-b border-[#94a0ae] pb-1.5 font-serif text-[19px] font-bold text-[#1f3864]">4. Site Distribution</h3>
+      {report.sites.length && siteAnalysis?.topSite ? <>
+        <p className="mt-3 mb-0 font-serif text-[12.5px] leading-relaxed">{siteAnalysis.summary}</p>
+        <div className="mt-5 border-t border-b border-[#94a0ae]">
+          {siteMetricRows.map((row, index) => <div key={row[0]} className={`grid grid-cols-2 gap-6 py-2 font-serif text-[12px] ${index > 0 ? "border-t border-[#d1d7de]" : ""}`}>
+            {[0, 1].map((column) => <div key={column} className="flex items-baseline justify-between gap-4">
+              <span className="text-[#5c6570]">{row[column * 2]}</span>
+              <strong className="font-bold break-all text-right text-[#212529]">{row[column * 2 + 1]}</strong>
+            </div>)}
+          </div>)}
+        </div>
+        <h4 className="mt-5 mb-0 font-serif text-[14px] font-bold text-[#1f3864]">Site ranking</h4>
+        <p className="mt-2 mb-0 font-serif text-[12px] leading-relaxed text-[#5c6570]">
           Sites are ranked by estimated active-tab time during the selected period. The share column shows each site's proportion of total tracked time.
         </p>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left font-serif text-[11px]">
             <thead>
               <tr className="border-t-2 border-b border-[#1f3864] font-sans text-[9px] font-bold uppercase tracking-[0.04em] text-[#5c6570]">
@@ -171,8 +183,10 @@ function ReportDocumentPreview({ report }) {
                 <th className="py-2 pr-3 text-right">Time</th>
                 <th className="py-2 pr-3 text-right">Share</th>
                 <th className="py-2 pr-3 text-right">Sessions</th>
+                <th className="py-2 pr-3 text-right">Intervals</th>
+                <th className="py-2 pr-3 text-right">Avg. session</th>
                 <th className="py-2 pr-3 text-right">Active days</th>
-                <th className="py-2 text-right">vs previous</th>
+                <th className="py-2 text-right">Avg. active day</th>
               </tr>
             </thead>
             <tbody>
@@ -182,8 +196,10 @@ function ReportDocumentPreview({ report }) {
                 <td className="py-2 pr-3 text-right whitespace-nowrap">{formatSegmentDuration(site.seconds)}</td>
                 <td className="py-2 pr-3 text-right whitespace-nowrap text-[#5c6570]">{site.sharePercent.toFixed(1)}%</td>
                 <td className="py-2 pr-3 text-right text-[#5c6570]">{site.sessions.toLocaleString()}</td>
+                <td className="py-2 pr-3 text-right text-[#5c6570]">{site.intervals.toLocaleString()}</td>
+                <td className="py-2 pr-3 text-right whitespace-nowrap text-[#5c6570]">{site.averageSessionDisplay}</td>
                 <td className="py-2 pr-3 text-right text-[#5c6570]">{site.activeDays.toLocaleString()}</td>
-                <td className={`py-2 text-right whitespace-nowrap ${site.isNew ? "font-bold text-[#1f3864]" : "text-[#5c6570]"}`}>{siteChange(site)}</td>
+                <td className="py-2 text-right whitespace-nowrap text-[#5c6570]">{site.averageActiveDayDisplay}</td>
               </tr>)}
             </tbody>
           </table>

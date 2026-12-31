@@ -1,15 +1,12 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, Clock3, Download,
-  Globe2, Info, Minus, MousePointerClick, ShieldCheck, Sparkles, Timer,
-  TrendingDown, TrendingUp
+  Activity, ArrowDownRight, ArrowUpRight, BarChart3, CalendarDays, ChevronLeft, ChevronRight,
+  Clock3, Download, Globe2, Info, Minus, MousePointerClick, ShieldCheck, Sparkles, Timer
 } from "lucide-react";
 import { WebsiteFavicon } from "../components/DashboardComponents.jsx";
 import InsightsExportDialog from "../components/InsightsExportDialog.jsx";
 import { formatSegmentDuration, buildInsightsReport } from "../utils/insightsReport.js";
 import { getActivitySiteDomain } from "../../lib/siteDomains.js";
-
-const MAX_VISIBLE_SITES = 8;
 
 const CARD_CLASS = "rounded-[14px] border border-slate-700 bg-slate-900 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white";
 const MUTED_CLASS = "text-slate-400 group-data-[theme=light]:text-gray-600";
@@ -53,17 +50,6 @@ function comparisonIcon(key) {
   }
 }
 
-function siteChangeDisplay(site) {
-  if (site.isNew) return { label: "New this period", icon: Sparkles };
-  if (site.changePercent === null) return { label: "No prior activity", icon: Minus };
-  if (!site.changePercent) return { label: "No change", icon: Minus };
-  const positive = site.changePercent > 0;
-  return {
-    label: `${positive ? "+" : ""}${site.changePercent.toFixed(1)}% vs previous period`,
-    icon: positive ? TrendingUp : TrendingDown
-  };
-}
-
 export default function Insights({
   exportCsv,
   exportJson,
@@ -75,6 +61,8 @@ export default function Insights({
   rangeEnd
 }) {
   const [exportOpen, setExportOpen] = useState(false);
+  const [sitePage, setSitePage] = useState(1);
+  const [sitePageSize, setSitePageSize] = useState(10);
   const closeExport = useCallback(() => setExportOpen(false), []);
   const report = useMemo(
     () => buildInsightsReport({
@@ -86,6 +74,18 @@ export default function Insights({
     }),
     [filteredActivity, previousActivity, period, rangeStart, rangeEnd]
   );
+  const sitePageCount = Math.max(1, Math.ceil(report.sites.length / sitePageSize));
+  const currentSitePage = Math.min(sitePage, sitePageCount);
+  const visibleSites = report.sites.slice((currentSitePage - 1) * sitePageSize, currentSitePage * sitePageSize);
+  const firstSite = report.sites.length ? (currentSitePage - 1) * sitePageSize + 1 : 0;
+  const lastSite = Math.min(currentSitePage * sitePageSize, report.sites.length);
+
+  useEffect(() => {
+    setSitePage(1);
+  }, [period, rangeStart, rangeEnd]);
+  useEffect(() => {
+    setSitePage((current) => Math.min(current, sitePageCount));
+  }, [sitePageCount]);
   const siteUrls = useMemo(() => {
     const urls = new Map();
     (filteredActivity || []).forEach((record) => {
@@ -127,6 +127,17 @@ export default function Insights({
     }
   ];
 
+  const siteAnalysis = report.siteAnalysis;
+  const leadingSiteUrl = siteAnalysis.topSite ? siteUrls.get(siteAnalysis.topSite.domain) : undefined;
+  const remainingSitesNote = siteAnalysis.remainingSiteCount
+    ? `${siteAnalysis.remainingSharePercent.toFixed(1)}% of tracked time outside the top ${siteAnalysis.topThreeCount === 1 ? "site" : "3"}`
+    : (siteAnalysis.topSite ? "No other sites recorded in this period" : "No site activity to analyse");
+  const returningNote = siteAnalysis.returningSiteCount
+    ? `${siteAnalysis.returningSiteCount.toLocaleString()} also active in the previous period`
+    : siteAnalysis.previousSiteCount > 0
+      ? "No sites carried over from the previous period"
+      : "No sites were recorded in the previous period";
+
   const behaviorCards = [
     {
       key: "most-frequent",
@@ -153,8 +164,6 @@ export default function Insights({
       description: behavior.longestIntervalText
     }
   ];
-
-  const visibleSites = report.sites.slice(0, MAX_VISIBLE_SITES);
 
   return <>
     <section className={`mb-5 overflow-hidden ${CARD_CLASS}`} aria-labelledby="insights-overview-heading">
@@ -264,13 +273,13 @@ export default function Insights({
       </div>
     </section>
 
-    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="site-activity-heading">
+    <section className={`mb-5 p-5 ${CARD_CLASS}`} aria-labelledby="site-distribution-heading">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-500/10 text-amber-300 group-data-[theme=light]:bg-amber-50 group-data-[theme=light]:text-amber-700"><Globe2 size={18} aria-hidden="true" /></span>
           <div className="min-w-0">
-            <h2 id="site-activity-heading" className="m-0 text-base font-bold">Site activity</h2>
-            <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>Sites ranked by estimated active-tab time in the selected period</p>
+            <h2 id="site-distribution-heading" className="m-0 text-base font-bold">Site distribution</h2>
+            <p className={`mt-1 mb-0 text-[13px] leading-relaxed ${MUTED_CLASS}`}>How your tracked time was spread across sites in the selected period</p>
           </div>
         </div>
         <span className={`inline-flex w-fit items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold ${MUTED_CLASS} group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-100`}>
@@ -278,34 +287,112 @@ export default function Insights({
         </span>
       </div>
 
-      {visibleSites.length ? <div className="mt-4 space-y-2.5">
-        {visibleSites.map((site, index) => {
-          const change = siteChangeDisplay(site);
-          const ChangeIcon = change.icon;
-          return <article key={site.domain} className={`p-3.5 ${SUBTLE_CARD_CLASS}`}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className={`w-4 shrink-0 text-right text-[11px] font-semibold tabular-nums ${MUTED_CLASS}`}>{index + 1}</span>
-                <WebsiteFavicon domain={site.domain} pageUrl={siteUrls.get(site.domain)} />
-                <strong className="truncate text-[13px] font-semibold">{site.domain}</strong>
-              </div>
-              <div className="flex shrink-0 items-baseline gap-3 text-right tabular-nums">
-                <span className={`text-[11px] ${MUTED_CLASS}`}>{site.sharePercent.toFixed(1)}%</span>
-                <strong className="text-[13px] font-semibold">{formatSegmentDuration(site.seconds)}</strong>
-              </div>
+      {siteAnalysis.topSite ? <>
+        <div className="mt-4 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[600px]:grid-cols-1">
+          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+            <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>Leading site</span>
+            <div className="mt-2 flex min-w-0 items-center gap-2">
+              <WebsiteFavicon domain={siteAnalysis.topSite.domain} pageUrl={leadingSiteUrl} />
+              <strong className="truncate text-[17px] font-[730] leading-none tracking-[-0.2px]" title={siteAnalysis.topSite.domain}>{siteAnalysis.topSite.domain}</strong>
             </div>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-800 group-data-[theme=light]:bg-gray-200" aria-hidden="true">
-              <div className="h-full rounded-full bg-indigo-500" style={{ width: `${Math.min(100, Math.max(0, site.sharePercent))}%` }} />
+            <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>
+              {formatSegmentDuration(siteAnalysis.topSite.seconds)} · {siteAnalysis.topSite.sharePercent.toFixed(1)}% of tracked time
+            </p>
+          </div>
+
+          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+            <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>
+              {siteAnalysis.topThreeCount === 1 ? "Top site" : `Top ${siteAnalysis.topThreeCount} sites`}
+            </span>
+            <strong className="mt-2 block text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">{siteAnalysis.topThreeSharePercent.toFixed(1)}%</strong>
+            <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>
+              of tracked time · {siteAnalysis.concentrationLabel}
+            </p>
+          </div>
+
+          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+            <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>Remaining sites</span>
+            <strong className="mt-2 block text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">
+              {siteAnalysis.remainingSiteCount ? siteAnalysis.remainingSiteCount.toLocaleString() : "None"}
+            </strong>
+            <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>{remainingSitesNote}</p>
+          </div>
+
+          <div className={`p-4 ${SUBTLE_CARD_CLASS}`}>
+            <span className={`block text-[11px] font-semibold uppercase tracking-[0.45px] ${MUTED_CLASS}`}>New vs returning</span>
+            <strong className="mt-2 block text-[22px] font-[730] leading-none tracking-[-0.5px] tabular-nums">
+              {siteAnalysis.newSiteCount.toLocaleString()} new
+            </strong>
+            <p className={`mt-2 mb-0 text-[12px] leading-relaxed ${MUTED_CLASS}`}>{returningNote}</p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-indigo-400/20 bg-indigo-500/10 px-3.5 py-3 text-indigo-100 group-data-[theme=light]:border-indigo-200 group-data-[theme=light]:bg-indigo-50 group-data-[theme=light]:text-indigo-900">
+          <Sparkles size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.45px] opacity-80">Analysis</span>
+            <p className="mt-0.5 mb-0 text-xs leading-relaxed">{siteAnalysis.summary}</p>
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-700/80 group-data-[theme=light]:border-gray-200">
+          <div className="flex flex-wrap items-start justify-between gap-2.5 border-b border-slate-700/80 px-4 py-3 group-data-[theme=light]:border-gray-200">
+            <div>
+              <h3 className="m-0 text-sm font-bold">Where your time went</h3>
+              <p className={`mt-0.5 mb-0 text-xs ${MUTED_CLASS}`}>Sites ranked by estimated active-tab time in the selected period</p>
             </div>
-            <div className={`mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] ${MUTED_CLASS}`}>
-              <span>{site.sessions.toLocaleString()} session{site.sessions === 1 ? "" : "s"}</span>
-              <span>{site.activeDays.toLocaleString()} active day{site.activeDays === 1 ? "" : "s"}</span>
-              <span className="inline-flex items-center gap-1"><ChangeIcon size={11} aria-hidden="true" /> {change.label}</span>
+            <span className={`inline-flex items-center rounded-full border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold ${MUTED_CLASS} group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-gray-100`}>
+              {report.sites.length.toLocaleString()} site{report.sites.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1020px] border-collapse text-left whitespace-nowrap [&_tbody_tr:last-child_td]:border-b-0">
+              <caption className="sr-only">Site distribution ranked by estimated active-tab time, with share, sessions, tracked intervals, average session, active days and average active day</caption>
+              <thead>
+                <tr>
+                  {[["SITE", ""], ["TIME SPENT", ""], ["SHARE", "text-right"], ["SESSIONS", "text-right"], ["TRACKED INTERVALS", "text-right"], ["AVG. SESSION", "text-right"], ["ACTIVE DAYS", "text-right"], ["AVG. ACTIVE DAY", "text-right"]].map(([heading, align]) => <th key={heading} scope="col" className={`${align} sticky top-0 z-10 border-b border-slate-700 bg-slate-900 px-3 py-2.75 text-xs font-bold tracking-[0.6px] text-slate-400 group-data-[theme=light]:border-gray-200 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-600`}>{heading}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleSites.map((site) => <tr key={site.domain}>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-[13px] text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">
+                    <div className="flex min-w-0 items-center gap-2.25">
+                      <WebsiteFavicon domain={site.domain} pageUrl={siteUrls.get(site.domain)} />
+                      <strong className="max-w-[300px] truncate font-semibold text-slate-200 group-data-[theme=light]:text-gray-800" title={site.domain}>{site.domain}</strong>
+                    </div>
+                  </td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{formatSegmentDuration(site.seconds)}</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{site.sharePercent.toFixed(1)}%</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-300 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-700">{site.sessions.toLocaleString()}</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{site.intervals.toLocaleString()}</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{site.averageSessionDisplay}</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{site.activeDays.toLocaleString()}</td>
+                  <td className="border-b border-slate-800 px-3 py-2.75 text-right text-[13px] tabular-nums text-slate-400 group-data-[theme=light]:border-gray-100 group-data-[theme=light]:text-gray-600">{site.averageActiveDayDisplay}</td>
+                </tr>)}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-700/80 px-4 py-3 group-data-[theme=light]:border-gray-200">
+            <span className={`text-xs ${MUTED_CLASS}`}>Showing {firstSite}–{lastSite} of {report.sites.length.toLocaleString()} sites</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className={`mr-1 flex items-center gap-1.5 text-xs ${MUTED_CLASS}`}>Rows
+                <select className="rounded-[5px] border border-slate-700 bg-slate-800 px-2 py-1.5 text-xs text-slate-300 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-800" aria-label="Rows per page for site distribution" value={sitePageSize} onChange={(event) => { setSitePageSize(Number(event.target.value)); setSitePage(1); }}>
+                  <option value={10}>10</option><option value={25}>25</option><option value={50}>50</option>
+                </select>
+              </label>
+              <span className={`mr-1 text-xs ${MUTED_CLASS}`}>Page {currentSitePage} of {sitePageCount}</span>
+              <button type="button" className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Previous site distribution page" disabled={currentSitePage <= 1} onClick={() => setSitePage(currentSitePage - 1)}><ChevronLeft size={14} aria-hidden="true" />Previous</button>
+              <button type="button" className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 group-data-[theme=light]:border-gray-300 group-data-[theme=light]:bg-white group-data-[theme=light]:text-gray-700 group-data-[theme=light]:hover:bg-gray-100" aria-label="Next site distribution page" disabled={currentSitePage >= sitePageCount} onClick={() => setSitePage(currentSitePage + 1)}>Next<ChevronRight size={14} aria-hidden="true" /></button>
             </div>
-          </article>;
-        })}
-        {report.sites.length > visibleSites.length && <p className={`mb-0 mt-3 text-[11px] ${MUTED_CLASS}`}>Showing the top {visibleSites.length} of {report.sites.length.toLocaleString()} sites. Export the CSV or PDF for the full ranked list.</p>}
-      </div> : <div className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-xs group-data-[theme=light]:border-gray-300 ${MUTED_CLASS}`}>
+          </div>
+        </div>
+
+        <p className={`mt-3 mb-0 text-[11px] leading-relaxed ${MUTED_CLASS}`}>
+          Full site details are also on the Sites &amp; activity page and in the exported report.
+        </p>
+      </> : <div className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-700 px-4 py-8 text-center text-xs group-data-[theme=light]:border-gray-300 ${MUTED_CLASS}`}>
         <Globe2 size={22} aria-hidden="true" />
         <span>No sites recorded for this date range.</span>
       </div>}

@@ -58,6 +58,20 @@ test("buildInsightsReport produces summary, comparisons, behavior and site ranki
   assert.ok(Math.abs(report.sites[0].sharePercent - (5400 / 6300) * 100) < 0.001);
   assert.equal(report.sites[0].changePercent, 350);
   assert.equal(report.sites[1].isNew, true);
+  assert.equal(report.sites[0].intervals, 2);
+  assert.equal(report.sites[0].averageSessionDisplay, "1h 30m");
+  assert.equal(report.sites[0].averageActiveDayDisplay, "1h 30m");
+  assert.equal(report.sites[1].averageSessionDisplay, "15m");
+  assert.equal(report.sites[1].averageActiveDayDisplay, "15m");
+  assert.equal(report.siteAnalysis.topSite.domain, "example.com");
+  assert.equal(report.siteAnalysis.topThreeCount, 2);
+  assert.equal(report.siteAnalysis.topThreeSharePercent, 100);
+  assert.equal(report.siteAnalysis.remainingSiteCount, 0);
+  assert.equal(report.siteAnalysis.newSiteCount, 1);
+  assert.equal(report.siteAnalysis.returningSiteCount, 1);
+  assert.equal(report.siteAnalysis.concentrationLabel, "Concentrated");
+  assert.match(report.siteAnalysis.summary, /example\.com led with 1h 30m \(85\.7% of tracked time\)\. Both sites together accounted for 100\.0% of tracked time\./);
+  assert.equal(report.siteAnalysis.distribution.length, 2);
   assert.ok(!JSON.stringify(report).includes("token=secret"));
 });
 
@@ -94,6 +108,10 @@ test("buildInsightsReport with no activity reports an empty period", () => {
   assert.equal(report.behavior.mostFrequentSite, null);
   assert.equal(report.behavior.weeklyRhythm, null);
   assert.deepEqual(report.sites, []);
+  assert.equal(report.siteAnalysis.topSite, null);
+  assert.equal(report.siteAnalysis.concentrationLabel, "No activity");
+  assert.match(report.siteAnalysis.summary, /No site activity/);
+  assert.deepEqual(report.siteAnalysis.distribution, []);
 });
 
 test("buildInsightsCsv writes organized sections, numeric values and site rows", () => {
@@ -115,9 +133,14 @@ test("buildInsightsCsv writes organized sections, numeric values and site rows",
   assert.ok(csv.includes('"Period changes"'));
   assert.ok(csv.includes('"Change in tracked time","1h 10m","0m","","The selected period recorded 1h 10m; there was no previous estimated active-tab time to compare."'));
   assert.ok(csv.includes('"Behavior patterns"'));
+  assert.ok(csv.includes('"Site analysis"'));
+  assert.ok(csv.includes('"Leading site","example.com"'));
+  assert.ok(csv.includes('"Tracked intervals","Avg. session (seconds)","Avg. session"'));
+  assert.ok(!csv.includes("Change (%)"));
+  assert.ok(csv.includes('"Top 3 sites share (%)","100"'));
   assert.ok(csv.includes('"Sites"'));
-  assert.ok(csv.includes('"Site","Time spent (seconds)","Time spent","Share (%)","Active days","Sessions","Tracked intervals","Previous time (seconds)","Change (%)"'));
-  assert.ok(csv.includes('"example.com","3600","1h 0m","85.7","1","1","1","0",""'));
+  assert.ok(csv.includes('"Site","Time spent (seconds)","Time spent","Share (%)","Sessions","Tracked intervals","Avg. session (seconds)","Avg. session","Active days","Avg. active day (seconds)","Avg. active day"'));
+  assert.ok(csv.includes('"example.com","3600","1h 0m","85.7","1","1","3600","1h 0m","1","3600","1h 0m"'));
   assert.ok(csv.includes("\"'=cmd.example\""));
   assert.ok(!csv.includes("token=secret"));
   assert.ok(csv.includes('"Measurement notes"'));

@@ -48,7 +48,8 @@ test("createInsightsPdf builds a multi-page PDF report with metadata", async () 
   assert.ok(pdfText.includes("Executive Summary"));
   assert.ok(pdfText.includes("Period Comparisons"));
   assert.ok(pdfText.includes("Behavior Patterns"));
-  assert.ok(pdfText.includes("Site Activity"));
+  assert.ok(pdfText.includes("Site Distribution"));
+  assert.ok(pdfText.includes("Site ranking"));
   assert.ok(pdfText.includes("Notes and Methodology"));
 });
 
