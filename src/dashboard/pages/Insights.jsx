@@ -410,5 +410,5 @@ export default function Insights({
       exportJson={exportJson}
       onClose={closeExport}
     />}
-  </>;
+  </>
 }
